@@ -24,10 +24,10 @@ class AttachVehicleRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'vehicle_id' => [
+            'vehicle_name' => [
                 'required',
-                'integer',
-                Rule::exists('vehicles', 'id')->whereNull('user_id'),
+                'string',
+                Rule::exists('vehicles', 'model')->whereNull('user_id'),
             ],
         ];
     }

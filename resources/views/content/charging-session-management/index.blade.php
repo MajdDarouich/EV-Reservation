@@ -42,6 +42,7 @@
               <th>Schedule</th>
               <th>Status</th>
               <th>Charging</th>
+              <th>Payment</th>
               <th>Actions</th>
             </tr>
           </thead>
@@ -57,6 +58,7 @@
                 };
                 $session = $reservation->chargingSession;
                 $sessionStatus = $session?->charging_status?->value ?? 'Not started';
+                $sessionPayment = $session?->payment;
               @endphp
               <tr>
                 <td class="fw-medium">#{{ $reservation->id }}</td>
@@ -77,7 +79,28 @@
                   @endif
                 </td>
                 <td>
+                  @if ($session)
+                    <strong>${{ number_format((float) $session->final_cost, 2) }}</strong>
+                    @if ($sessionPayment)
+                      <br><span class="badge bg-label-success">Paid · {{ ucfirst($sessionPayment->payment_method) }}</span>
+                      @if ($sessionPayment->payment_method === 'cash')
+                        <br><small>Collected by staff</small>
+                      @endif
+                    @elseif ($session->car_left_at)
+                      <br><span class="badge bg-label-danger">Unpaid</span>
+                      <br><small>Wallet available: ${{ number_format(($reservation->user?->wallet_balance_cents ?? 0) / 100, 2) }}</small>
+                    @else
+                      <br><span class="badge bg-label-secondary">Not finalized</span>
+                    @endif
+                  @else
+                    —
+                  @endif
+                </td>
+                <td>
                   <div class="d-flex gap-2">
+                    <a class="btn btn-sm btn-outline-secondary" href="{{ route('charging-sessions.show', $reservation) }}">
+                      Details
+                    </a>
                     @if ($status === 'Confirmed' && ! $session)
                       <form method="POST" action="{{ route('charging-sessions.start', $reservation) }}">
                         @csrf
@@ -94,11 +117,60 @@
                         <button class="btn btn-sm btn-warning" type="submit">Stop</button>
                       </form>
                     @endif
+                    @if ($session?->charging_status?->value === 'Completed' && ! $sessionPayment)
+                      <form method="POST" action="{{ route('charging-sessions.car-left', $reservation) }}" class="d-flex flex-column gap-1">
+                        @csrf
+                        @if ($session->car_left_at)
+                          <small class="text-body">Car left; payment is due</small>
+                          <button class="btn btn-sm btn-outline-primary" type="submit" name="payment_method" value="wallet"
+                            onclick="return confirm('Deduct ${{ number_format((float) $session->final_cost, 2) }} from this user’s wallet?');">
+                            Pay from wallet
+                          </button>
+                          <button class="btn btn-sm btn-outline-success" type="submit" name="payment_method" value="cash"
+                            onclick="return confirm('Confirm that staff received ${{ number_format((float) $session->final_cost, 2) }} in cash?');">
+                            Record cash received
+                          </button>
+                        @else
+                          <button class="btn btn-sm btn-outline-primary" type="submit" name="payment_method" value="wallet"
+                            onclick="return confirm('Mark the car as left and deduct ${{ number_format((float) $session->final_cost, 2) }} from the wallet?');">
+                            Car left · Wallet
+                          </button>
+                          <button class="btn btn-sm btn-outline-success" type="submit" name="payment_method" value="cash"
+                            onclick="return confirm('Confirm staff received ${{ number_format((float) $session->final_cost, 2) }} cash and mark the car as left?');">
+                            Car left · Cash
+                          </button>
+                        @endif
+                      </form>
+                    @endif
                   </div>
+                  @if ($session?->cancelled_by)
+                    <small class="d-block text-body mt-1">
+                      Stopped by: {{ $session->cancelled_by === 'station_staff' ? 'Staff' : 'User' }}<br>
+                      Reason: {{ $session->cancellation_reason }}
+                    </small>
+                  @endif
+                  @if ($reservation->cancelled_by)
+                    <small class="d-block text-body mt-1">
+                      Reservation cancelled by:
+                      {{ $reservation->cancelled_by === 'station_staff' ? 'Staff' : 'User' }}<br>
+                      Reason: {{ $reservation->cancellation_reason }}
+                    </small>
+                  @endif
+                  @if ($session?->car_left_at)
+                    <small class="d-block text-body mt-1">Car left: {{ $session->car_left_at }}</small>
+                  @endif
+                  @if ($sessionPayment)
+                    <small class="d-block text-body mt-1">
+                      Paid at: {{ $sessionPayment->paid_at }}<br>
+                      @if ($sessionPayment->recordedBy)
+                        Recorded by: {{ $sessionPayment->recordedBy->full_name }}
+                      @endif
+                    </small>
+                  @endif
                 </td>
               </tr>
             @empty
-              <tr><td colspan="7" class="text-center py-6">No reservations found.</td></tr>
+              <tr><td colspan="8" class="text-center py-6">No reservations found.</td></tr>
             @endforelse
           </tbody>
         </table>

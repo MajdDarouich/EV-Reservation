@@ -19,10 +19,10 @@ class DetachVehicleRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'vehicle_id' => [
+            'vehicle_name' => [
                 'required',
-                'integer',
-                Rule::exists('vehicles', 'id')->where(
+                'string',
+                Rule::exists('vehicles', 'model')->where(
                     fn ($query) => $query->where('user_id', $this->user('api')->id)
                 ),
             ],

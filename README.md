@@ -79,6 +79,31 @@ php artisan serve
 
 7. Now navigate to the given address, and you will see your application is running.🥳
 
+## Stripe mobile payments
+
+Set `STRIPE_PUBLIC` and `STRIPE_SECRET` in `.env` to your Stripe test-mode keys. Run the migrations and start the API:
+
+```bash
+php artisan migrate
+php artisan config:clear
+php artisan serve
+```
+
+The signed-in mobile user requests a PaymentIntent from `POST /api/stripe/payment-intent` with an `amount` in USD, using their API bearer token. The API returns a `client_secret`, the Stripe `payment_intent_id`, the publishable key, and `amount_cents`. Use those with Stripe's native mobile SDK (for example, PaymentSheet) to collect and confirm the card payment in the app; the API does not redirect to Stripe Checkout. Query `GET /api/stripe/payments/{payment_id}` to check the payment status and `payment_intent_id`, or `GET /api/wallet` to get the authenticated user's wallet balance in cents.
+
+Forward webhook events in another terminal. Copy the `whsec_...` secret it prints into `.env` as `STRIPE_WEBHOOK_SECRET`, then run `php artisan config:clear`:
+
+```bash
+stripe login
+stripe listen --events payment_intent.succeeded,payment_intent.payment_failed,payment_intent.canceled --forward-to http://127.0.0.1:8000/api/stripe/webhook
+```
+
+Use Stripe's test card `4242 4242 4242 4242`, any future expiry date, and any CVC in the mobile payment UI. The wallet is credited only after the signed `payment_intent.succeeded` event is received.
+
+## Charging session settlement
+
+When station staff records that a car has left, they choose either **Wallet (Stripe top-up)** or **Cash**. Wallet settlement deducts the finalized session cost from the user's wallet; cash records that staff received the amount and does not change the wallet balance. Each successful settlement is stored once with its payment method and staff recorder. If the wallet balance is too low, the departure is still recorded, the session remains unpaid, and staff can retry with the wallet after a top-up or record cash if it was received.
+
 ## Available Tasks 🧑‍💻
 
 **Building for Production:** If you want to run the project and make the build in the production mode then run the following command in the root directory, by default The project will continue to run in the development mode:

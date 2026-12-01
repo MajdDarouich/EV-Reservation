@@ -65,6 +65,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'status' => UserStatus::class,
+            'wallet_balance_cents' => 'integer',
             'phone_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
         ];
@@ -88,5 +89,15 @@ class User extends Authenticatable
     public function reservations(): HasMany
     {
         return $this->hasMany(Reservation::class);
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
+    }
+
+    public function walletPayments(): HasMany
+    {
+        return $this->hasMany(WalletPayment::class);
     }
 }

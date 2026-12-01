@@ -153,9 +153,11 @@ Route::prefix('/admin')->middleware(['auth', 'AdminOrStaff'])->group(function ()
 
     Route::get('chargers', [ChargerManagementController::class, 'index'])->name('chargers.index');
     Route::get('charging-sessions', [ChargingSessionManagementController::class, 'index'])->name('charging-sessions.index');
+    Route::get('charging-sessions/{reservation}', [ChargingSessionManagementController::class, 'show'])->name('charging-sessions.show');
     Route::post('charging-sessions/{reservation}/start', [ChargingSessionManagementController::class, 'start'])->name('charging-sessions.start');
     Route::post('charging-sessions/{reservation}/cancel', [ChargingSessionManagementController::class, 'cancel'])->name('charging-sessions.cancel');
     Route::post('charging-sessions/{reservation}/stop', [ChargingSessionManagementController::class, 'stop'])->name('charging-sessions.stop');
+    Route::post('charging-sessions/{reservation}/car-left', [ChargingSessionManagementController::class, 'carLeft'])->name('charging-sessions.car-left');
     Route::post('chargers/attach', [ChargerManagementController::class, 'attach'])->name('chargers.attach');
     Route::post('chargers/{charger}/connectors', [ConnectorManagementController::class, 'store'])->name('chargers.connectors.store');
     Route::put('connectors/{connector}', [ConnectorManagementController::class, 'update'])->name('connectors.update');

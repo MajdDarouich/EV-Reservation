@@ -12,6 +12,10 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (Schema::hasTable('payments')) {
+            return;
+        }
+
         Schema::create('payments', function (Blueprint $table) {
             $table->id();
             $table->foreignIdFor(ChargingSession::class)->unique()->constrained()->cascadeOnDelete();
@@ -28,6 +32,8 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('payments');
+        if (Schema::hasTable('payments') && ! Schema::hasColumn('payments', 'user_id')) {
+            Schema::dropIfExists('payments');
+        }
     }
 };

@@ -176,15 +176,17 @@ class ReservationService
     {
         /** @var User $user */
         $user = Auth::user();
-        $vehicle = $user->vehicles()->findOrFail($data['vehicle_id']);
-        $station = Station::findOrFail($data['station_id']);
+        $vehicle = $user->vehicles()
+            ->where('model', $data['vehicle_name'])
+            ->firstOrFail();
+        $station = Station::where('name', $data['station_name'])->firstOrFail();
         $powerInput = strtoupper($data['power_input']);
 
         $chargers = $this->compatibleChargers($station, $vehicle, $powerInput)->get();
 
         if ($chargers->isEmpty()) {
             throw ValidationException::withMessages([
-                'station_id' => 'No compatible chargers found at the selected station.',
+                'station_name' => 'No compatible chargers found at the selected station.',
             ]);
         }
 

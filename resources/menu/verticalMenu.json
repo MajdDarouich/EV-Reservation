@@ -178,7 +178,7 @@
     {
       "url":"/admin/charging-sessions",
       "name":"Charging Sessions",
-      "icon":"menu-icon icon-base bx bx-battery-charging",
+      "icon":"menu-icon icon-base bx bx-bolt-circle",
       "slug":"charging-sessions.index"
     },
     {

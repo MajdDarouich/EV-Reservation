@@ -5,6 +5,7 @@ namespace App\Services\Api;
 use App\Enums\ChargingStatus;
 use App\Enums\ReservationStatus;
 use App\Models\ChargingSession;
+use App\Models\ChargingSessionPayment;
 use App\Models\Reservation;
 use App\Models\User;
 use Carbon\Carbon;
@@ -148,9 +149,13 @@ class ReservationLifecycleService
         });
     }
 
-    public function stopCharging(int $reservationId, ?string $reason = null): ChargingSession
+    public function stopCharging(
+        int $reservationId,
+        ?string $reason = null,
+        string $stoppedBy = 'station_staff'
+    ): ChargingSession
     {
-        return DB::transaction(function () use ($reservationId, $reason): ChargingSession {
+        return DB::transaction(function () use ($reservationId, $reason, $stoppedBy): ChargingSession {
             $reservation = Reservation::query()
                 ->with('connector.charger')
                 ->lockForUpdate()
@@ -164,18 +169,148 @@ class ReservationLifecycleService
             }
 
             $endedAt = now();
-            $overstayFee = $this->overstayFee($session, $reservation, $endedAt);
+            $reason = $session->target_reached_at
+                ? 'TargetReached'
+                : ($reason ?? 'StoppedByStaff');
             $session->forceFill([
                 'actual_end_time' => $endedAt->format('H:i:s'),
                 'charging_status' => ChargingStatus::COMPLETED,
                 'cancellation_reason' => $reason,
-                'overstay_fee' => $overstayFee,
-                'final_cost' => (float) $session->energy_cost + $overstayFee,
+                'cancelled_by' => $stoppedBy,
+                'overstay_started_at' => $endedAt,
             ])->save();
             $reservation->forceFill(['status' => ReservationStatus::COMPLETED])->save();
 
             return $session->refresh();
         });
+    }
+
+    /**
+     * @return array{
+     *     session: ChargingSession,
+     *     payment: ChargingSessionPayment|null,
+     *     paid: bool,
+     *     already_paid: bool,
+     *     amount_due_cents: int,
+     *     wallet_balance_cents: int|null
+     * }
+     */
+    public function markCarLeft(
+        int $reservationId,
+        string $paymentMethod,
+        string $leftBy = 'station_staff',
+        ?int $recordedBy = null
+    ): array {
+        if (!in_array($paymentMethod, ['wallet', 'cash'], true)) {
+            throw ValidationException::withMessages([
+                'payment_method' => 'Choose either wallet or cash payment.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($reservationId, $paymentMethod, $leftBy, $recordedBy): array {
+            $reservation = Reservation::query()
+                ->with('connector.charger')
+                ->lockForUpdate()
+                ->findOrFail($reservationId);
+            $session = $reservation->chargingSession()->lockForUpdate()->first();
+
+            if (!$session || $session->charging_status !== ChargingStatus::COMPLETED) {
+                throw ValidationException::withMessages([
+                    'reservation' => 'The charging session must be stopped before the car can be marked as left.',
+                ]);
+            }
+
+            if (!$session->car_left_at) {
+                $leftAt = now();
+                $overstayFee = $this->overstayFee($session, $reservation, $leftAt);
+                $session->forceFill([
+                    'car_left_at' => $leftAt,
+                    'car_left_by' => $leftBy,
+                    'overstay_fee' => $overstayFee,
+                    'final_cost' => (float) $session->energy_cost + $overstayFee,
+                ])->save();
+            }
+
+            $amountDueCents = max(0, (int) round((float) $session->final_cost * 100));
+            $existingPayment = $session->payment()->lockForUpdate()->first();
+            if ($existingPayment) {
+                return [
+                    'session' => $session->refresh(),
+                    'payment' => $existingPayment,
+                    'paid' => true,
+                    'already_paid' => true,
+                    'amount_due_cents' => $amountDueCents,
+                    'wallet_balance_cents' => $paymentMethod === 'wallet'
+                        ? (int) $reservation->user()->value('wallet_balance_cents')
+                        : null,
+                ];
+            }
+
+            $walletBalanceCents = null;
+            if ($paymentMethod === 'wallet') {
+                $user = User::query()->lockForUpdate()->findOrFail($reservation->user_id);
+                $walletBalanceCents = (int) $user->wallet_balance_cents;
+                if ($walletBalanceCents < $amountDueCents) {
+                    return [
+                        'session' => $session->refresh(),
+                        'payment' => null,
+                        'paid' => false,
+                        'already_paid' => false,
+                        'amount_due_cents' => $amountDueCents,
+                        'wallet_balance_cents' => $walletBalanceCents,
+                    ];
+                }
+
+                $user->decrement('wallet_balance_cents', $amountDueCents);
+            }
+
+            $payment = $session->payment()->create([
+                'user_id' => $reservation->user_id,
+                'amount_cents' => $amountDueCents,
+                'payment_method' => $paymentMethod,
+                'recorded_by' => $recordedBy,
+                'paid_at' => now(),
+            ]);
+
+            return [
+                'session' => $session->refresh(),
+                'payment' => $payment,
+                'paid' => true,
+                'already_paid' => false,
+                'amount_due_cents' => $amountDueCents,
+                'wallet_balance_cents' => $paymentMethod === 'wallet'
+                    ? $walletBalanceCents - $amountDueCents
+                    : null,
+            ];
+        });
+    }
+
+    public function updateOverstayFees(): int
+    {
+        $updated = 0;
+
+        ChargingSession::query()
+            ->where('charging_status', ChargingStatus::COMPLETED)
+            ->whereNotNull('overstay_started_at')
+            ->whereNull('car_left_at')
+            ->with('reservation.connector.charger.station')
+            ->chunkById(100, function ($sessions) use (&$updated): void {
+                foreach ($sessions as $session) {
+                    $reservation = $session->reservation;
+                    if (! $reservation) {
+                        continue;
+                    }
+
+                    $overstayFee = $this->overstayFee($session, $reservation, now());
+                    $session->forceFill([
+                        'overstay_fee' => $overstayFee,
+                        'final_cost' => (float) $session->energy_cost + $overstayFee,
+                    ])->save();
+                    $updated++;
+                }
+            });
+
+        return $updated;
     }
 
     public function processNoShows(): int
@@ -224,18 +359,20 @@ class ReservationLifecycleService
 
     private function overstayFee(ChargingSession $session, Reservation $reservation, Carbon $endedAt): float
     {
-        if (! $session->target_reached_at || $endedAt->lessThanOrEqualTo($session->target_reached_at)) {
+        if (!$session->overstay_started_at || $endedAt->lessThanOrEqualTo($session->overstay_started_at)) {
             return 0;
         }
 
         $charger = $reservation->connector?->charger;
+        $station = $charger?->station;
+        $gracePeriod = (int) ($station?->default_grace_period_minutes ?? 0);
         $interval = (int) ($charger?->default_overstay_interval_minutes ?? 0);
         $amount = (float) ($charger?->default_overstay_fee_amount ?? 0);
         if ($interval <= 0 || $amount <= 0) {
             return 0;
         }
 
-        $minutes = $session->target_reached_at->diffInMinutes($endedAt);
+        $minutes = max(0, $session->overstay_started_at->addMinutes($gracePeriod)->diffInMinutes($endedAt, false));
 
         return ceil($minutes / $interval) * $amount;
     }

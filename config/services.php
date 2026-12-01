@@ -41,6 +41,7 @@ return [
     ],
 
     'stripe' => [
+        'key' => env('STRIPE_PUBLIC'),
         'secret' => env('STRIPE_SECRET'),
         'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
     ],

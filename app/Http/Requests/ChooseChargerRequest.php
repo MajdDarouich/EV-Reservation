@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class ChooseChargerRequest extends FormRequest
 {
@@ -23,8 +24,14 @@ class ChooseChargerRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'vehicle_id' => ['required', 'integer'],
-            'station_id' => ['required', 'integer'],
+            'vehicle_name' => [
+                'required',
+                'string',
+                Rule::exists('vehicles', 'model')->where(
+                    fn ($query) => $query->where('user_id', $this->user('api')->id)
+                ),
+            ],
+            'station_name' => ['required', 'string', 'exists:stations,name'],
             'power_input' => ['required', 'string', 'in:AC,DC,ac,dc'],
         ];
     }

@@ -2,12 +2,11 @@
 
 use App\Http\Controllers\Api\AuthenticationController;
 use App\Http\Controllers\Api\ForgotPasswordController;
-use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ReservationController;
 use App\Http\Controllers\Api\StationController;
+use App\Http\Controllers\Api\StripeController;
 use App\Http\Controllers\Api\VehicleController;
-use App\Http\Controllers\Web\StripeController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -23,7 +22,6 @@ Route::middleware('guest:api')->group(function () {
     Route::post('/forgot-password', [ForgotPasswordController::class, 'sendResetLink']);
     Route::post('/reset-password', [ForgotPasswordController::class, 'resetPassword']);
 });
-
 Route::post('/stripe/webhook', [StripeController::class, 'handle']);
 
 Route::middleware('auth:api')->group(function () {
@@ -31,10 +29,6 @@ Route::middleware('auth:api')->group(function () {
     Route::get('/profile', [ProfileController::class, 'getProfile']);
     Route::patch('/profile', [ProfileController::class, 'updateProfile']);
     Route::delete('/profile', [ProfileController::class, 'deleteAccount']);
-    Route::post('/charging-sessions/{chargingSession}/payment/cash', [PaymentController::class, 'cash']);
-    Route::post('/charging-sessions/{chargingSession}/payment/stripe', [PaymentController::class, 'stripe']);
-    Route::post('/payments/{payment}/cash/confirm', [PaymentController::class, 'confirmCash'])
-        ->middleware('AdminOrStaff');
     Route::get('/stations', [StationController::class, 'index']);
     Route::get('/stations/search', [StationController::class, 'searchByAddress']);
     Route::get('/vehicles', [VehicleController::class, 'index']);
@@ -42,6 +36,11 @@ Route::middleware('auth:api')->group(function () {
     Route::post('/vehicles/detach', [VehicleController::class, 'detach']);
     Route::post('/vehicles/make-default', [VehicleController::class, 'makeDefault']);
     Route::post('/vehicles/remove-default', [VehicleController::class, 'removeDefault']);
+    Route::get('/reservations', [ReservationController::class, 'index']);
     Route::post('/reservations/choose-charger', [ReservationController::class, 'chooseCharger']);
     Route::post('/reservations', [ReservationController::class, 'store']);
+    Route::post('/stripe/payment-intent', [StripeController::class, 'createPaymentIntent']);
+    Route::get('/wallet', [StripeController::class, 'checkWallet'])->name('wallet.check');
+    Route::get('/stripe/payments/{paymentId}', [StripeController::class, 'showPayment'])
+        ->whereNumber('paymentId');
 });

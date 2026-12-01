@@ -33,7 +33,7 @@ class VehicleService
 
         try {
             $vehicle = Vehicle::query()
-                ->whereKey($data['vehicle_id'])
+                ->where('model', $data['vehicle_name'])
                 ->whereNull('user_id')
                 ->lockForUpdate()
                 ->firstOrFail();
@@ -60,7 +60,7 @@ class VehicleService
         try {
             $vehicle = Vehicle::query()
                 ->where('user_id', $user->id)
-                ->whereKey($data['vehicle_id'])
+                ->where('model', $data['vehicle_name'])
                 ->lockForUpdate()
                 ->firstOrFail();
 
@@ -89,7 +89,7 @@ class VehicleService
         try {
             $vehicle = Vehicle::query()
                 ->where('user_id', $user->id)
-                ->whereKey($data['vehicle_id'])
+                ->where('model', $data['vehicle_name'])
                 ->lockForUpdate()
                 ->firstOrFail();
 
@@ -120,7 +120,7 @@ class VehicleService
         try {
             $vehicle = Vehicle::query()
                 ->where('user_id', $user->id)
-                ->whereKey($data['vehicle_id'])
+                ->where('model', $data['vehicle_name'])
                 ->lockForUpdate()
                 ->firstOrFail();
 

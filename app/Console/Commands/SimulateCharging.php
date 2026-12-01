@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Enums\ChargingStatus;
 use App\Models\ChargingSession;
+use App\Services\Api\ReservationLifecycleService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -14,7 +15,7 @@ class SimulateCharging extends Command
 
     protected $description = 'Advance in-progress charging sessions by one ten-minute simulation tick';
 
-    public function handle(): int
+    public function handle(ReservationLifecycleService $lifecycleService): int
     {
         $intervalMinutes = (int) config('charging.simulation_interval_minutes', 10);
         $simulatedCount = 0;
@@ -50,7 +51,9 @@ class SimulateCharging extends Command
                 }
             });
 
+        $overstayCount = $lifecycleService->updateOverstayFees();
         $this->info("Simulated {$simulatedCount} charging session(s).");
+        $this->info("Updated {$overstayCount} overstay fee(s).");
 
         return self::SUCCESS;
     }

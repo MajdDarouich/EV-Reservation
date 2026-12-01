@@ -9,7 +9,7 @@ class StartChargingRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->hasAnyRole(['support staff', 'station manager']) ?? false;
+        return $this->user()?->hasAnyRole(['support staff', 'station manager', 'Super Admin']) ?? false;
     }
 
     /**

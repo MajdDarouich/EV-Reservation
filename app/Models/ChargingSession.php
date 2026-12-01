@@ -25,6 +25,9 @@ class ChargingSession extends Model
         'cancelled_by',
         'last_simulated_at',
         'target_reached_at',
+        'overstay_started_at',
+        'car_left_at',
+        'car_left_by',
         'energy_cost',
         'overstay_fee',
         'final_cost',
@@ -34,6 +37,8 @@ class ChargingSession extends Model
         'charging_status' => ChargingStatus::class,
         'last_simulated_at' => 'datetime',
         'target_reached_at' => 'datetime',
+        'overstay_started_at' => 'datetime',
+        'car_left_at' => 'datetime',
         'energy_delivered_kWh' => 'decimal:2',
         'actual_power_kW' => 'decimal:2',
         'energy_cost' => 'decimal:2',
@@ -48,6 +53,6 @@ class ChargingSession extends Model
 
     public function payment(): HasOne
     {
-        return $this->hasOne(Payment::class);
+        return $this->hasOne(ChargingSessionPayment::class);
     }
 }
