@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\UserStatus;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class UserManagementService
 {
@@ -15,6 +16,10 @@ class UserManagementService
 
         if ($role === 'Super Admin') {
             abort(403, 'Cannot create a Super Admin user.');
+        }
+
+        if ($role !== 'station manager') {
+            $data['station_id'] = null;
         }
 
         DB::beginTransaction();
@@ -38,6 +43,7 @@ class UserManagementService
         $user = User::findOrFail($id);
         $role = $data['role'] ?? null;
         $status = $data['status'] ?? null;
+        $stationIdProvided = array_key_exists('station_id', $data);
         unset($data['role']);
 
         if ($user->hasRole('Super Admin') && $role !== null && $role !== 'Super Admin') {
@@ -46,6 +52,19 @@ class UserManagementService
 
         if ($role === 'Super Admin' && ! $user->hasRole('Super Admin')) {
             abort(403, 'Cannot assign the Super Admin role.');
+        }
+
+        $effectiveRole = $role ?? $user->getRoleNames()->first();
+        $effectiveStationId = $stationIdProvided ? $data['station_id'] : $user->station_id;
+
+        if ($effectiveRole === 'station manager' && ! $effectiveStationId) {
+            throw ValidationException::withMessages([
+                'station_id' => 'A station must be assigned to each station manager.',
+            ]);
+        }
+
+        if ($role !== null && $role !== 'station manager') {
+            $data['station_id'] = null;
         }
 
         if (blank($data['password'] ?? null)) {

@@ -27,6 +27,7 @@ class UpdateUserManagement extends FormRequest
             'phone_number' => ['sometimes', 'string', 'max:255', 'unique:users,phone_number,'.$this->route('id')->id],
             'password' => ['sometimes', 'nullable', 'string', 'min:8'],
             'role' => ['sometimes', 'string', 'exists:roles,name'],
+            'station_id' => ['sometimes', 'nullable', 'integer', 'exists:stations,id'],
             'status' => ['sometimes', 'string', 'in:Active,Suspended'],
         ];
     }

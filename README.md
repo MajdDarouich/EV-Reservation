@@ -156,7 +156,7 @@ Configure `FIREBASE_CREDENTIALS` to point to a Firebase Admin SDK service-accoun
 
 Authenticated dashboard users with the `support staff`, `station manager`, or `Super Admin` role can register their browser for Firebase push notifications. The app persists mobile-user notifications for reservation confirmation/cancellation/reminders, charging start/completion, and successful/failed payments. Reservation reminders default to 30 minutes before the reservation and can be changed with `RESERVATION_REMINDER_MINUTES`. When a simulated session reaches its target SOC, a Firebase push is queued for dashboard staff to stop charging manually.
 
-Mobile clients can list notifications with `GET /api/notifications`, list unread notifications only with `GET /api/notifications/unread`, mark one read with `PATCH /api/notifications/{notification_id}/read`, and mark all read with `PATCH /api/notifications/read-all`. These routes require the user's API bearer token. List endpoints return paginated notifications with only `id`, `event`, `title`, `body`, `data`, `read_at`, and `created_at`; `data` contains event-specific details. `TicketUpdated` is not wired because the project currently has no support-ticket model or workflow.
+Mobile clients can list notifications with `GET /api/notifications`, list unread notifications only with `GET /api/notifications/unread`, mark one read with `PATCH /api/notifications/{notification_id}/read`, and mark all read with `PATCH /api/notifications/read-all`. These routes require the user's API bearer token. List endpoints return paginated notifications with only `id`, `event`, `title`, `body`, `data`, `read_at`, and `created_at`; `data` contains event-specific details. Ticket status and reply changes do not currently send notifications.
 
 ### Use notification routes in Postman
 
@@ -217,6 +217,34 @@ The response contains `status` and `updated`, the number of unread notifications
 There is no dedicated Postman route for creating a fake notification. To generate a mobile notification, successfully create a reservation with `POST {{baseUrl}}/api/reservations` using the request body required by that API. Then call either list route above with the same user's bearer token.
 
 To see a real dashboard push, configure Firebase, sign into the dashboard in a browser as `support staff`, `station manager`, or `Super Admin`, and allow browser notifications so its FCM token registers. Keep `php artisan queue:work` running. Start a charging session close enough to its target SOC that the next simulation tick reaches it, then run `php artisan charging:simulate` or wait for `php artisan schedule:work`. The `TargetSocReached` push is queued for staff and should appear in that dashboard browser. There is currently no Postman route to send an artificial dashboard push.
+
+## Dashboard roles and permissions
+
+Dashboard pages enforce permissions on the server. An authenticated user must have a recognized staff role or at least one assigned permission to enter the admin area, and each page or action then requires its specific permission. This supports custom roles: for example, a custom station role with `stations.view` can view stations, but station creation, editing, and deletion require `stations.create`, `stations.update`, and `stations.delete`. The same CRUD naming applies to users, chargers, sessions, and roles. The dashboard uses `reports.view`; starting a session requires `sessions.create`, cancelling a reservation requires `reservations.update`, and recording a car departure/payment requires `sessions.update` and `payments.create`.
+
+Assign permissions to roles from **Roles & Permissions**, then assign users to those roles from **Users**; users inherit their role's permissions. Permission names are case-sensitive and use plural resource names such as `stations.view`. Connector actions use the related charger permissions. On an existing database, add `reports.view` to the Super Admin role if the dashboard redirects to another permitted page; fresh seeding grants it to the seeded Super Admin. API routes are unchanged by these dashboard permission checks.
+
+## Support tickets and favorites
+
+Run `php artisan migrate` to create ticket, ticket-reply, station-assignment, and favorite tables. Run `php artisan db:seed` to grant the existing `support staff` role ticket view/update access and the `station manager` role read-only ticket access. In **Users**, assign a station to each station manager. Station managers can then read tickets linked to that station; support staff and Super Admin can manage all tickets.
+
+All routes below require the user's API bearer token.
+
+### Support tickets
+
+- `POST /api/support-tickets` creates a ticket. Send `category` (`charger_problem`, `payment_problem`, `reservation_problem`, `account_problem`, or `other`), `description`, and optionally `station_name` and/or `charging_session_id`. Station names must uniquely identify one station. A supplied session must belong to the authenticated user; its station and charger are attached automatically. If both are supplied, the station name must match the session's station.
+- `GET /api/support-tickets` lists the authenticated user's tickets.
+- `GET /api/support-tickets/{ticket_id}` retrieves one of their tickets.
+- `POST /api/support-tickets/{ticket_id}/replies` adds a reply to one of their tickets; closed tickets cannot receive further replies.
+- Support staff and Super Admin use **Support Tickets** in the dashboard to assign tickets to support staff, reply, and set status to Open, In Progress, Resolved, or Closed. Station managers can view tickets linked to their assigned station but cannot update them.
+
+### Favorite stations and chargers
+
+- `GET /api/favorites` lists the user's favorite stations and chargers.
+- `POST /api/favorites/stations` and `DELETE /api/favorites/stations` accept `station_name`.
+- `POST /api/favorites/chargers` and `DELETE /api/favorites/chargers` accept `station_name` and `charger_name`; `charger_name` is the charger's serial number, matched within the named station.
+
+The API resolves names to database records; clients do not send database IDs for favorites. Station names must uniquely identify one station. If a name is missing or ambiguous, the API responds with a validation error rather than favoriting the wrong record.
 
 ## Charging session settlement
 

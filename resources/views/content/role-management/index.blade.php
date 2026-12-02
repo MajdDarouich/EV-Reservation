@@ -62,6 +62,7 @@
 
         </div>
 
+        @can('roles.create')
         <button
             type="button"
             class="btn btn-primary"
@@ -73,6 +74,7 @@
             {{ __('Add New Role') }}
 
         </button>
+        @endcan
 
     </div>
 
@@ -227,6 +229,7 @@
 
                 </div>
 
+                @can('roles.create')
                 <button
                     type="button"
                     class="btn btn-primary"
@@ -238,6 +241,7 @@
                     {{ __('Add Role') }}
 
                 </button>
+                @endcan
 
             </div>
 
@@ -413,6 +417,7 @@
                                         @if ($role->name !== 'Super Admin')
 
                                             {{-- Edit --}}
+                                            @can('roles.update')
                                             <a
                                                 href="javascript:void(0);"
                                                 class="dropdown-item"
@@ -424,9 +429,11 @@
                                                 {{ __('Edit') }}
 
                                             </a>
+                                            @endcan
 
 
                                             {{-- Delete --}}
+                                            @can('roles.delete')
                                             <a
                                                 href="javascript:void(0);"
                                                 class="dropdown-item text-danger"
@@ -438,6 +445,7 @@
                                                 {{ __('Delete') }}
 
                                             </a>
+                                            @endcan
 
                                         @else
 

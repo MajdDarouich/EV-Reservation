@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Enums\StationStatus;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Station extends Model
 {
@@ -40,5 +42,20 @@ class Station extends Model
     public function chargers()
     {
         return $this->hasMany(Charger::class);
+    }
+
+    public function assignedUsers(): HasMany
+    {
+        return $this->hasMany(User::class);
+    }
+
+    public function supportTickets(): HasMany
+    {
+        return $this->hasMany(SupportTicket::class);
+    }
+
+    public function favoriteUsers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'favorite_stations')->withTimestamps();
     }
 }

@@ -4,43 +4,58 @@
       "url": "/",
       "name": "Dashboard",
       "icon": "menu-icon icon-base bx bx-home-alt-2",
-      "slug": "dashboard-analytics"
+      "slug": "dashboard-analytics",
+      "permission": "reports.view"
     },
     {
-      "menuHeader": "Operations"
+      "menuHeader": "Operations",
+      "permissions": ["stations.view", "chargers.view", "sessions.view", "tickets.view"]
     },
     {
       "url": "/admin/stations",
       "name": "Stations",
       "icon": "menu-icon icon-base bx bx-map-pin",
-      "slug": "stations.index"
+      "slug": "stations.index",
+      "permission": "stations.view"
     },
     {
       "url": "/admin/chargers",
       "name": "Chargers",
       "icon": "menu-icon icon-base bx bx-plug",
-      "slug": "chargers.index"
+      "slug": "chargers.index",
+      "permission": "chargers.view"
     },
     {
       "url": "/admin/charging-sessions",
       "name": "Charging Sessions",
       "icon": "menu-icon icon-base bx bx-bolt-circle",
-      "slug": "charging-sessions.index"
+      "slug": "charging-sessions.index",
+      "permission": "sessions.view"
     },
     {
-      "menuHeader": "Administration"
+      "url": "/admin/tickets",
+      "name": "Support Tickets",
+      "icon": "menu-icon icon-base bx bx-support",
+      "slug": "support-tickets.index",
+      "permission": "tickets.view"
+    },
+    {
+      "menuHeader": "Administration",
+      "permissions": ["users.view", "roles.view"]
     },
     {
       "url": "/admin/admins",
       "name": "Users",
       "icon": "menu-icon icon-base bx bx-group",
-      "slug": "user-management.index"
+      "slug": "user-management.index",
+      "permission": "users.view"
     },
     {
       "url": "/admin/roles",
       "name": "Roles & Permissions",
       "icon": "menu-icon icon-base bx bx-lock",
-      "slug": "role-permission.index"
+      "slug": "role-permission.index",
+      "permission": "roles.view"
     }
   ]
 }

@@ -108,11 +108,13 @@
                           <a class="dropdown-item" href="javascript:void(0);" data-bs-toggle="modal" data-bs-target="#editChargerModal{{ $charger->id }}">
                             <i class="icon-base bx bx-edit-alt me-1"></i> {{ __('Edit') }}
                           </a>
-                          <a class="dropdown-item" href="javascript:void(0);" data-bs-toggle="modal" data-bs-target="#addConnectorModal{{ $charger->id }}">
-                            <i class="icon-base bx bx-plug me-1"></i> {{ __('Add connector') }}
-                          </a>
                           <a class="dropdown-item" href="javascript:void(0);" onclick="document.getElementById('detachChargerForm{{ $charger->id }}').submit();">
                             <i class="icon-base bx bx-unlink me-1"></i> {{ __('Remove from station') }}
+                          </a>
+                        @endcan
+                        @can('chargers.create')
+                          <a class="dropdown-item" href="javascript:void(0);" data-bs-toggle="modal" data-bs-target="#addConnectorModal{{ $charger->id }}">
+                            <i class="icon-base bx bx-plug me-1"></i> {{ __('Add connector') }}
                           </a>
                         @endcan
                       </div>

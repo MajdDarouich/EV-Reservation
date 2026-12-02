@@ -1,12 +1,14 @@
 <?php
 
 use App\Http\Controllers\Api\AuthenticationController;
+use App\Http\Controllers\Api\FavoriteController;
 use App\Http\Controllers\Api\ForgotPasswordController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ReservationController;
 use App\Http\Controllers\Api\StationController;
 use App\Http\Controllers\Api\StripeController;
+use App\Http\Controllers\Api\SupportTicketController;
 use App\Http\Controllers\Api\VehicleController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -36,6 +38,15 @@ Route::middleware('auth:api')->group(function () {
     Route::patch('/notifications/{notificationId}/read', [NotificationController::class, 'markRead']);
     Route::get('/stations', [StationController::class, 'index']);
     Route::get('/stations/search', [StationController::class, 'searchByAddress']);
+    Route::get('/support-tickets', [SupportTicketController::class, 'index']);
+    Route::post('/support-tickets', [SupportTicketController::class, 'store']);
+    Route::get('/support-tickets/{supportTicket}', [SupportTicketController::class, 'show'])->whereNumber('supportTicket');
+    Route::post('/support-tickets/{supportTicket}/replies', [SupportTicketController::class, 'reply'])->whereNumber('supportTicket');
+    Route::get('/favorites', [FavoriteController::class, 'index']);
+    Route::post('/favorites/stations', [FavoriteController::class, 'storeStation']);
+    Route::delete('/favorites/stations', [FavoriteController::class, 'removeStation']);
+    Route::post('/favorites/chargers', [FavoriteController::class, 'storeCharger']);
+    Route::delete('/favorites/chargers', [FavoriteController::class, 'removeCharger']);
     Route::get('/vehicles', [VehicleController::class, 'index']);
     Route::post('/vehicles/attach', [VehicleController::class, 'attach']);
     Route::post('/vehicles/detach', [VehicleController::class, 'detach']);

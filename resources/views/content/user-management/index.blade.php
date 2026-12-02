@@ -20,9 +20,11 @@
             <h5 class="mb-0">{{ __('Users') }}</h5>
             <small class="text-body">{{ __('Manage user accounts and roles') }}</small>
           </div>
-          <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addUserModal">
-            <i class="icon-base bx bx-plus me-1"></i> {{ __('Add New User') }}
-          </button>
+          @can('users.create')
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addUserModal">
+              <i class="icon-base bx bx-plus me-1"></i> {{ __('Add New User') }}
+            </button>
+          @endcan
         </div>
 
         <div class="card-body border-bottom">
@@ -50,6 +52,7 @@
                 <th>{{ __('Full Name') }}</th>
                 <th>{{ __('Email') }}</th>
                 <th>{{ __('Phone Number') }}</th>
+                <th>{{ __('Assigned Station') }}</th>
                 <th>{{ __('Status') }}</th>
                 <th>{{ __('Role') }}</th>
                 <th>{{ __('Actions') }}</th>
@@ -70,6 +73,7 @@
                   </td>
                   <td>{{ $user->email }}</td>
                   <td>{{ $user->phone_number }}</td>
+                  <td>{{ $user->assignedStation?->name ?? '—' }}</td>
                   <td>
                     <span class="badge bg-label-{{ $user->status->value === 'Active' ? 'success' : 'warning' }}">
                       {{ __($user->status->value) }}
@@ -88,16 +92,20 @@
                         <i class="icon-base bx bx-dots-vertical-rounded"></i>
                       </button>
                       <div class="dropdown-menu">
-                        <a class="dropdown-item" href="javascript:void(0);" data-bs-toggle="modal"
-                          data-bs-target="#editUserModal{{ $user->id }}">
-                          <i class="icon-base bx bx-edit-alt me-1"></i> {{ __('Edit') }}
-                        </a>
-                        @unless ($user->hasRole('Super Admin'))
-                          <a class="dropdown-item text-danger" href="javascript:void(0);"
-                            onclick="document.getElementById('deleteUserForm{{ $user->id }}').submit();">
-                            <i class="icon-base bx bx-trash me-1"></i> {{ __('Delete') }}
+                        @can('users.update')
+                          <a class="dropdown-item" href="javascript:void(0);" data-bs-toggle="modal"
+                            data-bs-target="#editUserModal{{ $user->id }}">
+                            <i class="icon-base bx bx-edit-alt me-1"></i> {{ __('Edit') }}
                           </a>
-                        @endunless
+                        @endcan
+                        @can('users.delete')
+                          @unless ($user->hasRole('Super Admin'))
+                            <a class="dropdown-item text-danger" href="javascript:void(0);"
+                              onclick="document.getElementById('deleteUserForm{{ $user->id }}').submit();">
+                              <i class="icon-base bx bx-trash me-1"></i> {{ __('Delete') }}
+                            </a>
+                          @endunless
+                        @endcan
                       </div>
                     </div>
 
@@ -179,7 +187,7 @@
                               </select>
                               <div class="form-text">{{ __('The Super Admin role cannot be changed.') }}</div>
                             @else
-                              <select id="role{{ $user->id }}" name="role" class="form-select">
+                              <select id="role{{ $user->id }}" name="role" class="form-select role-select">
                                 <option value="">{{ __('Select role') }}</option>
                                 @foreach ($roles as $role)
                                   @continue($role->name === 'Super Admin')
@@ -190,6 +198,15 @@
                                 @endforeach
                               </select>
                             @endif
+                            <div class="mt-3 station-assignment" @if (!$user->hasRole('station manager')) hidden @endif>
+                              <label for="station{{ $user->id }}" class="form-label">{{ __('Assigned Station') }}</label>
+                              <select id="station{{ $user->id }}" name="station_id" class="form-select" @required($user->hasRole('station manager'))>
+                                <option value="">{{ __('Select a station') }}</option>
+                                @foreach ($stations as $station)
+                                  <option value="{{ $station->id }}" @selected($user->station_id === $station->id)>{{ $station->name }}</option>
+                                @endforeach
+                              </select>
+                            </div>
                           </div>
                         </div>
                         <div class="modal-footer">
@@ -204,7 +221,7 @@
 
               @empty
                 <tr>
-                  <td colspan="6" class="text-center py-6">
+                  <td colspan="7" class="text-center py-6">
                     @if (request('search'))
                       {{ __('No users match :search.', ['search' => request('search')]) }}
                     @else
@@ -249,6 +266,18 @@
                 <div class="invalid-feedback d-block">{{ $message }}</div>
               @enderror
             </div>
+            <div class="mt-3 station-assignment" @if (old('role') !== 'station manager') hidden @endif>
+              <label for="station" class="form-label">{{ __('Assigned Station') }}</label>
+              <select id="station" name="station_id" class="form-select" @required(old('role') === 'station manager')>
+                <option value="">{{ __('Select a station') }}</option>
+                @foreach ($stations as $station)
+                  <option value="{{ $station->id }}" @selected(old('station_id') == $station->id)>{{ $station->name }}</option>
+                @endforeach
+              </select>
+              @error('station_id')
+                <div class="invalid-feedback d-block">{{ $message }}</div>
+              @enderror
+            </div>
             <div class="mb-6">
               <label for="email" class="form-label">{{ __('Email') }}</label>
               <div class="input-group input-group-merge">
@@ -289,7 +318,7 @@
             </div>
             <div class="mb-0">
               <label for="role" class="form-label">{{ __('Role') }}</label>
-              <select id="role" name="role" class="form-select @error('role') is-invalid @enderror">
+              <select id="role" name="role" class="form-select role-select @error('role') is-invalid @enderror">
                 <option value="">{{ __('Select role') }}</option>
                 @foreach ($roles as $role)
                   @continue($role->name === 'Super Admin')
@@ -312,4 +341,23 @@
     </div>
   </div>
   {{-- /Add User Modal --}}
+
+  <script>
+    document.querySelectorAll('.role-select').forEach((roleSelect) => {
+      const form = roleSelect.closest('form');
+      const stationAssignment = form?.querySelector('.station-assignment');
+      const stationSelect = stationAssignment?.querySelector('select');
+
+      if (!stationAssignment || !stationSelect) return;
+
+      const updateStationRequirement = () => {
+        const isStationManager = roleSelect.value === 'station manager';
+        stationAssignment.hidden = !isStationManager;
+        stationSelect.required = isStationManager;
+      };
+
+      roleSelect.addEventListener('change', updateStationRequirement);
+      updateStationRequirement();
+    });
+  </script>
 @endsection

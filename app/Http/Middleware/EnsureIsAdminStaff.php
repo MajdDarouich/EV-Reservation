@@ -15,7 +15,9 @@ class EnsureIsAdminStaff
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (! $request->user() || ! $request->user()->hasAnyRole(['support staff', 'station manager', 'Super Admin'])) {
+        $user = $request->user();
+
+        if (! $user || ! $user->hasAnyRole(['support staff', 'station manager', 'Super Admin']) && $user->getAllPermissions()->isEmpty()) {
             return response()->json([
                 'message' => 'Unauthorized. Admin staff access only.',
             ], 403);

@@ -8,36 +8,42 @@
     <h4 class="mb-1">{{ __('EV Reservation Dashboard') }}</h4>
     <p class="mb-0 text-body-secondary">{{ __('System performance and charging activity at a glance.') }}</p>
   </div>
-  <a href="{{ route('charging-sessions.index') }}" class="btn btn-primary">
-    <i class="icon-base bx bx-bolt-circle me-1"></i>
-    {{ __('Manage charging sessions') }}
-  </a>
+  @can('sessions.view')
+    <a href="{{ route('charging-sessions.index') }}" class="btn btn-primary">
+      <i class="icon-base bx bx-bolt-circle me-1"></i>
+      {{ __('Manage charging sessions') }}
+    </a>
+  @endcan
 </div>
 
 <div class="row g-4 mb-6">
   @foreach ([
-    ['label' => 'Stations', 'value' => number_format($stationCount), 'detail' => __(':count active', ['count' => number_format($activeStationCount)]), 'icon' => 'bx-map-pin', 'route' => 'stations.index'],
-    ['label' => 'Chargers', 'value' => number_format($chargerCount), 'detail' => __(':available available · :out out of service', ['available' => number_format($availableChargerCount), 'out' => number_format($outOfServiceChargerCount)]), 'icon' => 'bx-plug', 'route' => 'chargers.index'],
-    ['label' => 'Reservations created this month', 'value' => number_format($monthlyReservationCount), 'detail' => __(':count total reservations', ['count' => number_format($reservationCount)]), 'icon' => 'bx-calendar-check', 'route' => 'charging-sessions.index'],
-    ['label' => 'Active sessions', 'value' => number_format($activeSessionCount), 'detail' => __(':count completed sessions', ['count' => number_format($completedSessionCount)]), 'icon' => 'bx-bolt-circle', 'route' => 'charging-sessions.index'],
-    ['label' => 'Charging revenue this month', 'value' => '$' . number_format($monthlyRevenueCents / 100, 2), 'detail' => '$' . number_format($totalRevenueCents / 100, 2) . ' ' . __('paid all time'), 'icon' => 'bx-dollar-circle', 'route' => 'charging-sessions.index'],
-    ['label' => 'Energy delivered', 'value' => number_format($energyDeliveredKwh, 1) . ' kWh', 'detail' => __('Across all charging sessions'), 'icon' => 'bx-shape-circle', 'route' => 'charging-sessions.index'],
+    ['label' => 'Stations', 'value' => number_format($stationCount), 'detail' => __(':count active', ['count' => number_format($activeStationCount)]), 'icon' => 'bx-map-pin', 'route' => 'stations.index', 'permission' => 'stations.view'],
+    ['label' => 'Chargers', 'value' => number_format($chargerCount), 'detail' => __(':available available · :out out of service', ['available' => number_format($availableChargerCount), 'out' => number_format($outOfServiceChargerCount)]), 'icon' => 'bx-plug', 'route' => 'chargers.index', 'permission' => 'chargers.view'],
+    ['label' => 'Reservations created this month', 'value' => number_format($monthlyReservationCount), 'detail' => __(':count total reservations', ['count' => number_format($reservationCount)]), 'icon' => 'bx-calendar-check', 'route' => 'charging-sessions.index', 'permission' => 'sessions.view'],
+    ['label' => 'Active sessions', 'value' => number_format($activeSessionCount), 'detail' => __(':count completed sessions', ['count' => number_format($completedSessionCount)]), 'icon' => 'bx-bolt-circle', 'route' => 'charging-sessions.index', 'permission' => 'sessions.view'],
+    ['label' => 'Charging revenue this month', 'value' => '$' . number_format($monthlyRevenueCents / 100, 2), 'detail' => '$' . number_format($totalRevenueCents / 100, 2) . ' ' . __('paid all time'), 'icon' => 'bx-dollar-circle', 'route' => 'charging-sessions.index', 'permission' => 'sessions.view'],
+    ['label' => 'Energy delivered', 'value' => number_format($energyDeliveredKwh, 1) . ' kWh', 'detail' => __('Across all charging sessions'), 'icon' => 'bx-shape-circle', 'route' => 'charging-sessions.index', 'permission' => 'sessions.view'],
   ] as $stat)
     <div class="col-sm-6 col-xl-4">
-      <a href="{{ route($stat['route']) }}" class="text-decoration-none">
-        <div class="card h-100">
-          <div class="card-body d-flex align-items-center gap-3">
-            <span class="avatar avatar-lg rounded bg-label-primary">
-              <i class="icon-base bx {{ $stat['icon'] }} icon-lg"></i>
-            </span>
-            <div class="min-w-0">
-              <p class="mb-1 text-body-secondary">{{ __($stat['label']) }}</p>
-              <h4 class="mb-1 text-heading">{{ $stat['value'] }}</h4>
-              <small class="text-body-secondary">{{ $stat['detail'] }}</small>
-            </div>
+      @can($stat['permission'])
+        <a href="{{ route($stat['route']) }}" class="text-decoration-none">
+      @endcan
+      <div class="card h-100">
+        <div class="card-body d-flex align-items-center gap-3">
+          <span class="avatar avatar-lg rounded bg-label-primary">
+            <i class="icon-base bx {{ $stat['icon'] }} icon-lg"></i>
+          </span>
+          <div class="min-w-0">
+            <p class="mb-1 text-body-secondary">{{ __($stat['label']) }}</p>
+            <h4 class="mb-1 text-heading">{{ $stat['value'] }}</h4>
+            <small class="text-body-secondary">{{ $stat['detail'] }}</small>
           </div>
         </div>
-      </a>
+      </div>
+      @can($stat['permission'])
+        </a>
+      @endcan
     </div>
   @endforeach
 </div>

@@ -108,45 +108,55 @@
                       {{ __('Details') }}
                     </a>
                     @if ($status === 'Confirmed' && ! $session)
-                      <form method="POST" action="{{ route('charging-sessions.start', $reservation) }}">
-                        @csrf
-                        <button class="btn btn-sm btn-primary" type="submit">{{ __('Start') }}</button>
-                      </form>
-                      <form method="POST" action="{{ route('charging-sessions.cancel', $reservation) }}" onsubmit="return confirm('{{ __('Cancel this reservation?') }}');">
-                        @csrf
-                        <button class="btn btn-sm btn-outline-danger" type="submit">{{ __('Cancel') }}</button>
-                      </form>
+                      @can('sessions.create')
+                        <form method="POST" action="{{ route('charging-sessions.start', $reservation) }}">
+                          @csrf
+                          <button class="btn btn-sm btn-primary" type="submit">{{ __('Start') }}</button>
+                        </form>
+                      @endcan
+                      @can('reservations.update')
+                        <form method="POST" action="{{ route('charging-sessions.cancel', $reservation) }}" onsubmit="return confirm('{{ __('Cancel this reservation?') }}');">
+                          @csrf
+                          <button class="btn btn-sm btn-outline-danger" type="submit">{{ __('Cancel') }}</button>
+                        </form>
+                      @endcan
                     @endif
                     @if ($session?->charging_status?->value === 'In Progress')
-                      <form method="POST" action="{{ route('charging-sessions.stop', $reservation) }}" onsubmit="return confirm('{{ __('Stop this charging session?') }}');">
-                        @csrf
-                        <button class="btn btn-sm btn-warning" type="submit">{{ __('Stop') }}</button>
-                      </form>
+                      @can('sessions.update')
+                        <form method="POST" action="{{ route('charging-sessions.stop', $reservation) }}" onsubmit="return confirm('{{ __('Stop this charging session?') }}');">
+                          @csrf
+                          <button class="btn btn-sm btn-warning" type="submit">{{ __('Stop') }}</button>
+                        </form>
+                      @endcan
                     @endif
                     @if ($session?->charging_status?->value === 'Completed' && ! $sessionPayment)
-                      <form method="POST" action="{{ route('charging-sessions.car-left', $reservation) }}" class="d-flex flex-column gap-1">
-                        @csrf
-                        @if ($session->car_left_at)
-                          <small class="text-body">{{ __('Car left; payment is due') }}</small>
-                          <button class="btn btn-sm btn-outline-primary" type="submit" name="payment_method" value="wallet"
-                            onclick="return confirm('{{ __('Deduct $:amount from the user wallet?', ['amount' => number_format((float) $session->final_cost, 2)]) }}');">
-                            {{ __('Pay from wallet') }}
-                          </button>
-                          <button class="btn btn-sm btn-outline-success" type="submit" name="payment_method" value="cash"
-                            onclick="return confirm('{{ __('Confirm receipt of $:amount in cash?', ['amount' => number_format((float) $session->final_cost, 2)]) }}');">
-                            {{ __('Record cash received') }}
-                          </button>
-                        @else
-                          <button class="btn btn-sm btn-outline-primary" type="submit" name="payment_method" value="wallet"
-                            onclick="return confirm('{{ __('Mark the car as left and deduct $:amount from the wallet?', ['amount' => number_format((float) $session->final_cost, 2)]) }}');">
-                            {{ __('Car left · Wallet') }}
-                          </button>
-                          <button class="btn btn-sm btn-outline-success" type="submit" name="payment_method" value="cash"
-                            onclick="return confirm('{{ __('Confirm receipt of $:amount in cash and mark the car as left?', ['amount' => number_format((float) $session->final_cost, 2)]) }}');">
-                            {{ __('Car left · Cash') }}
-                          </button>
-                        @endif
-                      </form>
+                      @can('sessions.update')
+                        @can('payments.create')
+                          <form method="POST" action="{{ route('charging-sessions.car-left', $reservation) }}" class="d-flex flex-column gap-1">
+                            @csrf
+                            @if ($session->car_left_at)
+                              <small class="text-body">{{ __('Car left; payment is due') }}</small>
+                              <button class="btn btn-sm btn-outline-primary" type="submit" name="payment_method" value="wallet"
+                                onclick="return confirm('{{ __('Deduct $:amount from the user wallet?', ['amount' => number_format((float) $session->final_cost, 2)]) }}');">
+                                {{ __('Pay from wallet') }}
+                              </button>
+                              <button class="btn btn-sm btn-outline-success" type="submit" name="payment_method" value="cash"
+                                onclick="return confirm('{{ __('Confirm receipt of $:amount in cash?', ['amount' => number_format((float) $session->final_cost, 2)]) }}');">
+                                {{ __('Record cash received') }}
+                              </button>
+                            @else
+                              <button class="btn btn-sm btn-outline-primary" type="submit" name="payment_method" value="wallet"
+                                onclick="return confirm('{{ __('Mark the car as left and deduct $:amount from the wallet?', ['amount' => number_format((float) $session->final_cost, 2)]) }}');">
+                                {{ __('Car left · Wallet') }}
+                              </button>
+                              <button class="btn btn-sm btn-outline-success" type="submit" name="payment_method" value="cash"
+                                onclick="return confirm('{{ __('Confirm receipt of $:amount in cash and mark the car as left?', ['amount' => number_format((float) $session->final_cost, 2)]) }}');">
+                                {{ __('Car left · Cash') }}
+                              </button>
+                            @endif
+                          </form>
+                        @endcan
+                      @endcan
                     @endif
                   </div>
                   @if ($session?->cancelled_by)

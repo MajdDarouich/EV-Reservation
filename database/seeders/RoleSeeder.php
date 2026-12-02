@@ -2,8 +2,8 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
 class RoleSeeder extends Seeder
@@ -23,5 +23,12 @@ class RoleSeeder extends Seeder
         foreach ($roles as $role) {
             Role::firstOrCreate(['name' => $role]);
         }
+
+        Role::firstOrCreate(['name' => 'Super Admin'])
+            ->givePermissionTo(Permission::all());
+        Role::findByName('support staff')
+            ->givePermissionTo(Permission::whereIn('name', ['tickets.view', 'tickets.update'])->get());
+        Role::findByName('station manager')
+            ->givePermissionTo(Permission::where('name', 'tickets.view')->get());
     }
 }

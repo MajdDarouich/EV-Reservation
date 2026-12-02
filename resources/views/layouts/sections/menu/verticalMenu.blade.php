@@ -1,6 +1,19 @@
 @php
 use Illuminate\Support\Facades\Route;
 @endphp
+@php
+    $visibleMenuItems = collect($menuData[0]->menu)->filter(function ($menu) {
+        if (isset($menu->permission)) {
+            return auth()->user()->can($menu->permission);
+        }
+
+        if (isset($menu->permissions)) {
+            return collect($menu->permissions)->contains(fn ($permission) => auth()->user()->can($permission));
+        }
+
+        return true;
+    });
+@endphp
 <aside id="layout-menu" class="layout-menu menu-vertical menu bg-menu-theme">
 
     <!-- ! Hide app brand if navbar-full -->
@@ -19,7 +32,7 @@ use Illuminate\Support\Facades\Route;
     <div class="menu-inner-shadow"></div>
 
     <ul class="menu-inner py-1">
-        @foreach ($menuData[0]->menu as $menu)
+        @foreach ($visibleMenuItems as $menu)
 
         {{-- adding active and open class if child is active --}}
 

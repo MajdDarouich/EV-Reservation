@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreUserManagement;
 use App\Http\Requests\UpdateUserManagement;
+use App\Models\Station;
 use App\Models\User;
 use App\Services\UserManagementService;
 use Illuminate\Http\Request;
@@ -12,11 +13,7 @@ use Spatie\Permission\Models\Role;
 
 class UserManagementController extends Controller
 {
-    
-    public function __construct(private UserManagementService $service)
-    {
-    }
-    
+    public function __construct(private UserManagementService $service) {}
 
     /**
      * Display a listing of the resource.
@@ -25,18 +22,20 @@ class UserManagementController extends Controller
     {
         $search = $request->query('search');
 
-        $users = User::with('roles')
+        $users = User::with(['roles', 'assignedStation'])
             ->when($search, function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('full_name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('phone_number', 'like', "%{$search}%");
+                        ->orWhere('email', 'like', "%{$search}%")
+                        ->orWhere('phone_number', 'like', "%{$search}%");
                 });
             })
             ->latest()
             ->paginate(10);
         $roles = Role::all();
-        return view('content.user-management.index', compact('users', 'roles'));
+        $stations = Station::orderBy('name')->get(['id', 'name']);
+
+        return view('content.user-management.index', compact('users', 'roles', 'stations'));
     }
 
     /**
@@ -45,6 +44,7 @@ class UserManagementController extends Controller
     public function store(StoreUserManagement $request)
     {
         $data = $request->validated();
+
         return $this->service->storeUser($data);
     }
 
@@ -54,14 +54,13 @@ class UserManagementController extends Controller
     public function update(UpdateUserManagement $request, User $id)
     {
         $data = $request->validated();
+
         return $this->service->updateUser($id->id, $data);
     }
 
     public function updateRoles(UpdateUserManagement $request, User $id)
     {
-        return $this->service->updateUser($id->id, [
-            'role' => $request->validated('role'),
-        ]);
+        return $this->service->updateUser($id->id, $request->validated());
     }
 
     /**

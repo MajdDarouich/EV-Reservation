@@ -28,6 +28,7 @@ class StoreUserManagement extends FormRequest
             'phone_number' => ['nullable', 'string', 'max:255', 'unique:users,phone_number'],
             'password' => ['required', 'string', 'min:8'],
             'role' => ['required', 'string', 'exists:roles,name'],
+            'station_id' => ['required_if:role,station manager', 'nullable', 'integer', 'exists:stations,id'],
         ];
     }
 }

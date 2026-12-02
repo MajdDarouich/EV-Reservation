@@ -42,9 +42,11 @@
             <h5 class="mb-0">{{ __('Stations') }}</h5>
             <small class="text-body">{{ __('Manage charging stations and their status') }}</small>
           </div>
-          <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addStationModal">
-            <i class="icon-base bx bx-map-pin me-1"></i> {{ __('Add New Station') }}
-          </button>
+          @can('stations.create')
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addStationModal">
+              <i class="icon-base bx bx-map-pin me-1"></i> {{ __('Add New Station') }}
+            </button>
+          @endcan
         </div>
 
         <div class="card-body border-bottom">
@@ -139,14 +141,18 @@
                           data-id="{{ $station->id }}">
                           <i class="icon-base bx bx-map-pin me-1"></i> {{ __('Show on map') }}
                         </a>
-                        <a class="dropdown-item" href="javascript:void(0);" data-bs-toggle="modal"
-                          data-bs-target="#editStationModal{{ $station->id }}">
-                          <i class="icon-base bx bx-edit-alt me-1"></i> {{ __('Edit') }}
-                        </a>
-                        <a class="dropdown-item text-danger" href="javascript:void(0);"
-                          onclick="document.getElementById('deleteStationForm{{ $station->id }}').submit();">
-                          <i class="icon-base bx bx-trash me-1"></i> {{ __('Delete') }}
-                        </a>
+                        @can('stations.update')
+                          <a class="dropdown-item" href="javascript:void(0);" data-bs-toggle="modal"
+                            data-bs-target="#editStationModal{{ $station->id }}">
+                            <i class="icon-base bx bx-edit-alt me-1"></i> {{ __('Edit') }}
+                          </a>
+                        @endcan
+                        @can('stations.delete')
+                          <a class="dropdown-item text-danger" href="javascript:void(0);"
+                            onclick="document.getElementById('deleteStationForm{{ $station->id }}').submit();">
+                            <i class="icon-base bx bx-trash me-1"></i> {{ __('Delete') }}
+                          </a>
+                        @endcan
                       </div>
                     </div>
 

@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\dashboard;
 
-use App\Enums\ChargingStatus;
 use App\Enums\ChargerStatus;
+use App\Enums\ChargingStatus;
 use App\Enums\ReservationStatus;
 use App\Enums\StationStatus;
 use App\Http\Controllers\Controller;
@@ -12,11 +12,35 @@ use App\Models\ChargingSession;
 use App\Models\ChargingSessionPayment;
 use App\Models\Reservation;
 use App\Models\Station;
+use Illuminate\Http\Request;
 
 class Analytics extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
+        $user = $request->user();
+
+        if (! $user) {
+            abort(403);
+        }
+
+        if (! $user->can('reports.view')) {
+            foreach ([
+                'stations.view' => 'stations.index',
+                'chargers.view' => 'chargers.index',
+                'sessions.view' => 'charging-sessions.index',
+                'users.view' => 'user-management.index',
+                'roles.view' => 'role-permission.index',
+                'tickets.view' => 'support-tickets.index',
+            ] as $permission => $route) {
+                if ($user->can($permission)) {
+                    return redirect()->route($route);
+                }
+            }
+
+            abort(403);
+        }
+
         $now = now();
         $monthStart = $now->copy()->startOfMonth();
         $monthEnd = $now->copy()->endOfMonth();

@@ -6,6 +6,8 @@ namespace App\Models;
 use App\Enums\UserStatus;
 use App\Support\PhoneNumberNormalizer;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -25,6 +27,7 @@ class User extends Authenticatable
      */
     protected $fillable = [
         'full_name',
+        'station_id',
         'email',
         'phone_number',
         'password',
@@ -104,5 +107,30 @@ class User extends Authenticatable
     public function deviceTokens(): HasMany
     {
         return $this->hasMany(DeviceToken::class);
+    }
+
+    public function assignedStation(): BelongsTo
+    {
+        return $this->belongsTo(Station::class, 'station_id');
+    }
+
+    public function supportTickets(): HasMany
+    {
+        return $this->hasMany(SupportTicket::class);
+    }
+
+    public function assignedSupportTickets(): HasMany
+    {
+        return $this->hasMany(SupportTicket::class, 'assigned_to');
+    }
+
+    public function favoriteStations(): BelongsToMany
+    {
+        return $this->belongsToMany(Station::class, 'favorite_stations')->withTimestamps();
+    }
+
+    public function favoriteChargers(): BelongsToMany
+    {
+        return $this->belongsToMany(Charger::class, 'favorite_chargers')->withTimestamps();
     }
 }
