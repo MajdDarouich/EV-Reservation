@@ -1,9 +1,8 @@
 @php
-  use Illuminate\Support\Facades\Auth;
-  use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Auth;
 @endphp
 
-<!--  Brand demo (display only for navbar-full and hide on below xl) -->
+<!-- Brand for full-width navbar layouts -->
 @if (isset($navbarFull))
   <div class="navbar-brand app-brand demo d-none d-xl-flex py-0 me-4">
     <a href="{{ url('/') }}" class="app-brand-link gap-2">
@@ -24,28 +23,17 @@
 @endif
 
 <div class="navbar-nav-right d-flex align-items-center" id="navbar-collapse">
-  <!-- Search -->
-  <div class="navbar-nav align-items-center">
-    <div class="nav-item d-flex align-items-center">
-      <i class="icon-base bx bx-search icon-md"></i>
-      <input type="text" class="form-control border-0 shadow-none ps-1 ps-sm-2" placeholder="Search..."
-        aria-label="Search...">
-    </div>
-  </div>
-  <!-- /Search -->
   <ul class="navbar-nav flex-row align-items-center ms-auto">
-    <!-- Place this tag where you want the button to render. -->
-    <li class="nav-item lh-1 me-4">
-      <a class="github-button" href="{{ config('variables.repository') }}" data-icon="octicon-star" data-size="large"
-        data-show-count="true"
-        aria-label="Star themeselection/sneat-html-laravel-admin-template-free on GitHub">Star</a>
+    <li class="nav-item me-3">
+      @include('_partials.language-switcher')
     </li>
-
     <!-- User -->
     <li class="nav-item navbar-dropdown dropdown-user dropdown">
       <a class="nav-link dropdown-toggle hide-arrow p-0" href="javascript:void(0);" data-bs-toggle="dropdown">
         <div class="avatar avatar-online">
-          <img src="{{ asset('assets/img/avatars/1.png') }}" alt class="w-px-40 h-auto rounded-circle">
+          <span class="avatar-initial rounded-circle bg-label-primary">
+            <i class="icon-base bx bx-user"></i>
+          </span>
         </div>
       </a>
       <ul class="dropdown-menu dropdown-menu-end">
@@ -54,7 +42,9 @@
             <div class="d-flex">
               <div class="flex-shrink-0 me-3">
                 <div class="avatar avatar-online">
-                  <img src="{{ asset('assets/img/avatars/1.png') }}" alt class="w-px-40 h-auto rounded-circle">
+                  <span class="avatar-initial rounded-circle bg-label-primary">
+                    <i class="icon-base bx bx-user"></i>
+                  </span>
                 </div>
               </div>
               <div class="flex-grow-1">
@@ -69,21 +59,7 @@
         </li>
         <li>
           <a class="dropdown-item" href="{{ route('profile') }}">
-            <i class="icon-base bx bx-user icon-md me-3"></i><span>My Profile</span>
-          </a>
-        </li>
-        <li>
-          <a class="dropdown-item" href="javascript:void(0);">
-            <i class="icon-base bx bx-cog icon-md me-3"></i><span>Settings</span>
-          </a>
-        </li>
-        <li>
-          <a class="dropdown-item" href="javascript:void(0);">
-            <span class="d-flex align-items-center align-middle">
-              <i class="flex-shrink-0 icon-base bx bx-credit-card icon-md me-3"></i><span
-                class="flex-grow-1 align-middle">Billing Plan</span>
-              <span class="flex-shrink-0 badge rounded-pill bg-danger">4</span>
-            </span>
+            <i class="icon-base bx bx-user icon-md me-3"></i><span>{{ __('My Profile') }}</span>
           </a>
         </li>
         <li>
@@ -94,7 +70,7 @@
             @csrf
             @method('DELETE')
             <button type="submit" class="dropdown-item">
-              <i class="icon-base bx bx-power-off icon-md me-3"></i><span>Log Out</span>
+              <i class="icon-base bx bx-power-off icon-md me-3"></i><span>{{ __('Log Out') }}</span>
             </button>
           </form>
         </li>

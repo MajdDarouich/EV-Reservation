@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Enums\ChargingStatus;
 use App\Models\ChargingSession;
 use App\Services\Api\ReservationLifecycleService;
+use App\Services\NotificationService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -15,20 +16,22 @@ class SimulateCharging extends Command
 
     protected $description = 'Advance in-progress charging sessions by one ten-minute simulation tick';
 
-    public function handle(ReservationLifecycleService $lifecycleService): int
-    {
+    public function handle(
+        ReservationLifecycleService $lifecycleService,
+        NotificationService $notifications,
+    ): int {
         $intervalMinutes = (int) config('charging.simulation_interval_minutes', 10);
         $simulatedCount = 0;
 
         ChargingSession::query()
             ->where('charging_status', ChargingStatus::IN_PROGRESS->value)
             ->with('reservation.vehicle', 'reservation.connector.charger.station')
-            ->chunkById(100, function ($sessions) use ($intervalMinutes, &$simulatedCount): void {
+            ->chunkById(100, function ($sessions) use ($intervalMinutes, $notifications, &$simulatedCount): void {
                 foreach ($sessions as $session) {
-                    $didSimulate = DB::transaction(function () use (
+                    [$didSimulate, $targetReached] = DB::transaction(function () use (
                         $session,
                         $intervalMinutes
-                    ): bool {
+                    ): array {
                         $session = ChargingSession::query()
                             ->whereKey($session->id)
                             ->where('charging_status', ChargingStatus::IN_PROGRESS->value)
@@ -37,16 +40,29 @@ class SimulateCharging extends Command
                             ->first();
 
                         if (! $session || ! $this->isDue($session, $intervalMinutes)) {
-                            return false;
+                            return [false, false];
                         }
 
-                        $this->advance($session, $intervalMinutes);
-
-                        return true;
+                        return [true, $this->advance($session, $intervalMinutes)];
                     });
 
                     if ($didSimulate) {
                         $simulatedCount++;
+                    }
+
+                    if ($targetReached) {
+                        $station = $session->reservation?->connector?->charger?->station;
+                        $notifications->notifyDashboardUsers(
+                            'TargetSocReached',
+                            'Charging target reached',
+                            "Charging session {$session->id} reached its target SOC. Please stop charging.",
+                            [
+                                'charging_session_id' => $session->id,
+                                'reservation_id' => $session->reservation_id,
+                                'station_name' => $station?->name ?? '',
+                                'target_soc' => (string) $session->target_SOC,
+                            ],
+                        );
                     }
                 }
             });
@@ -64,7 +80,7 @@ class SimulateCharging extends Command
             || $session->last_simulated_at->lte(now()->subMinutes($intervalMinutes));
     }
 
-    private function advance(ChargingSession $session, int $intervalMinutes): void
+    private function advance(ChargingSession $session, int $intervalMinutes): bool
     {
         $vehicle = $session->reservation?->vehicle;
         $charger = $session->reservation?->connector?->charger;
@@ -72,7 +88,7 @@ class SimulateCharging extends Command
         if (! $vehicle || ! $charger || (float) $vehicle->battery_capacity_kwh <= 0) {
             $this->error("Session {$session->id} is missing vehicle battery or charger data.");
 
-            return;
+            return false;
         }
 
         $currentSoc = (float) $session->current_SOC;
@@ -94,7 +110,8 @@ class SimulateCharging extends Command
             'last_simulated_at' => now(),
         ])->save();
 
-        if ($newSoc >= $targetSoc && ! $session->target_reached_at) {
+        $targetReached = $newSoc >= $targetSoc && ! $session->target_reached_at;
+        if ($targetReached) {
             $session->forceFill(['target_reached_at' => now()])->save();
             Log::warning('Charging session reached target SOC and requires a manual stop.', [
                 'charging_session_id' => $session->id,
@@ -102,5 +119,7 @@ class SimulateCharging extends Command
             ]);
             $this->warn("Session {$session->id} reached its target SOC; manual stop is required.");
         }
+
+        return $targetReached;
     }
 }

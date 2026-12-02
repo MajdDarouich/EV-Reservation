@@ -1,6 +1,6 @@
 @extends('layouts/contentNavbarLayout')
 
-@section('title', 'Roles & Permissions')
+@section('title', __('Roles & Permissions'))
 
 @section('content')
 
@@ -19,7 +19,7 @@
                 type="button"
                 class="btn-close"
                 data-bs-dismiss="alert"
-                aria-label="Close">
+                aria-label="{{ __('Close') }}">
             </button>
 
         </div>
@@ -36,7 +36,7 @@
                 type="button"
                 class="btn-close"
                 data-bs-dismiss="alert"
-                aria-label="Close">
+                aria-label="{{ __('Close') }}">
             </button>
 
         </div>
@@ -52,12 +52,12 @@
         <div>
 
             <h4 class="fw-bold mb-1">
-                <span class="text-muted fw-light">Administration /</span>
-                Roles & Permissions
+                <span class="text-muted fw-light">{{ __('Administration /') }}</span>
+                {{ __('Roles & Permissions') }}
             </h4>
 
             <p class="text-muted mb-0">
-                Manage roles and their assigned permissions.
+                {{ __('Manage roles and their assigned permissions.') }}
             </p>
 
         </div>
@@ -70,7 +70,7 @@
 
             <i class="bx bx-plus me-1"></i>
 
-            Add New Role
+            {{ __('Add New Role') }}
 
         </button>
 
@@ -105,7 +105,7 @@
                         <div class="ms-3">
 
                             <span class="fw-semibold d-block mb-1">
-                                Total Roles
+                                {{ __('Total Roles') }}
                             </span>
 
                             <h3 class="card-title mb-0">
@@ -145,7 +145,7 @@
                         <div class="ms-3">
 
                             <span class="fw-semibold d-block mb-1">
-                                Total Permissions
+                                {{ __('Total Permissions') }}
                             </span>
 
                             <h3 class="card-title mb-0">
@@ -185,7 +185,7 @@
                         <div class="ms-3">
 
                             <span class="fw-semibold d-block mb-1">
-                                Resources
+                                {{ __('Resources') }}
                             </span>
 
                             <h3 class="card-title mb-0">
@@ -206,7 +206,7 @@
 
 
     {{-- =========================================================
-        Roles
+        {{ __('Roles') }}
     ========================================================== --}}
 
     <div class="card mb-4">
@@ -218,11 +218,11 @@
                 <div>
 
                     <h5 class="mb-1">
-                        Roles
+                        {{ __('Roles') }}
                     </h5>
 
                     <p class="text-muted mb-0">
-                        Manage roles and the permissions assigned to them.
+                        {{ __('Manage roles and the permissions assigned to them.') }}
                     </p>
 
                 </div>
@@ -235,7 +235,7 @@
 
                     <i class="bx bx-plus me-1"></i>
 
-                    Add Role
+                    {{ __('Add Role') }}
 
                 </button>
 
@@ -253,19 +253,19 @@
                     <tr>
 
                         <th>
-                            Role
+                            {{ __('Role') }}
                         </th>
 
                         <th>
-                            Guard
+                            {{ __('Guard') }}
                         </th>
 
                         <th>
-                            Permissions
+                            {{ __('Permissions') }}
                         </th>
 
                         <th>
-                            Actions
+                            {{ __('Actions') }}
                         </th>
 
                     </tr>
@@ -280,7 +280,7 @@
                         <tr>
 
                             {{-- =================================================
-                                Role Name
+                                {{ __('Role Name') }}
                             ================================================== --}}
 
                             <td>
@@ -306,7 +306,7 @@
                                         @if ($role->name === 'Super Admin')
 
                                             <span class="badge bg-label-danger ms-2">
-                                                Protected
+                                                {{ __('Protected') }}
                                             </span>
 
                                         @endif
@@ -334,7 +334,7 @@
 
 
                             {{-- =================================================
-                                Permissions
+                                {{ __('Permissions') }}
                             ================================================== --}}
 
                             <td>
@@ -342,7 +342,7 @@
                                 @if ($role->permissions->isEmpty())
 
                                     <span class="text-muted">
-                                        No permissions
+                                        {{ __('No permissions') }}
                                     </span>
 
                                 @else
@@ -377,7 +377,7 @@
 
                                                 +{{ $role->permissions->count() - 4 }}
 
-                                                more
+                                                {{ __('more') }}
 
                                             </span>
 
@@ -421,7 +421,7 @@
 
                                                 <i class="bx bx-edit-alt me-1"></i>
 
-                                                Edit
+                                                {{ __('Edit') }}
 
                                             </a>
 
@@ -435,7 +435,7 @@
 
                                                 <i class="bx bx-trash me-1"></i>
 
-                                                Delete
+                                                {{ __('Delete') }}
 
                                             </a>
 
@@ -445,7 +445,7 @@
 
                                                 <i class="bx bx-lock-alt me-1"></i>
 
-                                                Protected
+                                                {{ __('Protected') }}
 
                                             </span>
 
@@ -489,14 +489,14 @@
                                             <div class="modal-header">
 
                                                 <h5 class="modal-title">
-                                                    Edit Role
+                                                    {{ __('Edit Role') }}
                                                 </h5>
 
                                                 <button
                                                     type="button"
                                                     class="btn-close"
                                                     data-bs-dismiss="modal"
-                                                    aria-label="Close">
+                                                    aria-label="{{ __('Close') }}">
                                                 </button>
 
                                             </div>
@@ -510,7 +510,7 @@
                                                 <div class="mb-4">
 
                                                     <label class="form-label">
-                                                        Role Name
+                                                        {{ __('Role Name') }}
                                                     </label>
 
                                                     <input
@@ -530,11 +530,11 @@
                                                 <div>
 
                                                     <label class="form-label">
-                                                        Permissions
+                                                        {{ __('Permissions') }}
                                                     </label>
 
                                                     <p class="text-muted small mb-4">
-                                                        Select the permissions that this role should have.
+                                                        {{ __('Select the permissions that this role should have.') }}
                                                     </p>
 
 
@@ -570,7 +570,7 @@
 
                                                                             {{ $resourcePermissions->count() }}
 
-                                                                            {{ $resourcePermissions->count() === 1 ? 'permission' : 'permissions' }}
+                                                                            {{ __($resourcePermissions->count() === 1 ? 'permission' : 'permissions') }}
 
                                                                         </small>
 
@@ -636,7 +636,7 @@
 
                                                             <i class="bx bx-info-circle me-1"></i>
 
-                                                            No permissions are available.
+                                                            {{ __('No permissions are available.') }}
 
                                                         </div>
 
@@ -655,7 +655,7 @@
                                                     class="btn btn-outline-secondary"
                                                     data-bs-dismiss="modal">
 
-                                                    Close
+                                                    {{ __('Close') }}
 
                                                 </button>
 
@@ -666,7 +666,7 @@
 
                                                     <i class="bx bx-save me-1"></i>
 
-                                                    Save Changes
+                                                    {{ __('Save Changes') }}
 
                                                 </button>
 
@@ -708,14 +708,14 @@
                                             <div class="modal-header">
 
                                                 <h5 class="modal-title">
-                                                    Delete Role
+                                                    {{ __('Delete Role') }}
                                                 </h5>
 
                                                 <button
                                                     type="button"
                                                     class="btn-close"
                                                     data-bs-dismiss="modal"
-                                                    aria-label="Close">
+                                                    aria-label="{{ __('Close') }}">
                                                 </button>
 
                                             </div>
@@ -738,15 +738,15 @@
 
 
                                                     <h5>
-                                                        Delete "{{ $role->name }}"?
+                                                        {{ __('Delete role :name?', ['name' => $role->name]) }}
                                                     </h5>
 
 
                                                     <p class="text-muted mb-0">
 
-                                                        This role will be permanently deleted.<br>
+                                                        {{ __('This role will be permanently deleted.') }}<br>
 
-                                                        Its permission assignments will also be removed.
+                                                        {{ __('Its permission assignments will also be removed.') }}
 
                                                     </p>
 
@@ -763,7 +763,7 @@
                                                     class="btn btn-outline-secondary"
                                                     data-bs-dismiss="modal">
 
-                                                    Cancel
+                                                    {{ __('Cancel') }}
 
                                                 </button>
 
@@ -774,7 +774,7 @@
 
                                                     <i class="bx bx-trash me-1"></i>
 
-                                                    Delete Role
+                                                    {{ __('Delete Role') }}
 
                                                 </button>
 
@@ -801,11 +801,11 @@
                                     <i class="bx bx-group fs-1 text-muted"></i>
 
                                     <h6 class="mt-3">
-                                        No roles found
+                                        {{ __('No roles found') }}
                                     </h6>
 
                                     <p class="text-muted mb-0">
-                                        Create a role to get started.
+                                        {{ __('Create a role to get started.') }}
                                     </p>
 
                                 </div>
@@ -834,11 +834,11 @@
         <div class="card-header">
 
             <h5 class="mb-1">
-                Permissions
+                {{ __('Permissions') }}
             </h5>
 
             <p class="text-muted mb-0">
-                All permissions registered with Spatie.
+                {{ __('All permissions registered with Spatie.') }}
             </p>
 
         </div>
@@ -853,19 +853,19 @@
                     <tr>
 
                         <th>
-                            Resource
+                            {{ __('Resource') }}
                         </th>
 
                         <th>
-                            Action
+                            {{ __('Action') }}
                         </th>
 
                         <th>
-                            Permission
+                            {{ __('Permission') }}
                         </th>
 
                         <th>
-                            Guard
+                            {{ __('Guard') }}
                         </th>
 
                     </tr>
@@ -963,11 +963,11 @@
                                     <i class="bx bx-key fs-1 text-muted"></i>
 
                                     <h6 class="mt-3">
-                                        No permissions found
+                                        {{ __('No permissions found') }}
                                     </h6>
 
                                     <p class="text-muted mb-0">
-                                        No Spatie permissions have been created yet.
+                                        {{ __('No Spatie permissions have been created yet.') }}
                                     </p>
 
                                 </div>
@@ -1012,14 +1012,14 @@
                     <div class="modal-header">
 
                         <h5 class="modal-title">
-                            Add New Role
+                            {{ __('Add New Role') }}
                         </h5>
 
                         <button
                             type="button"
                             class="btn-close"
                             data-bs-dismiss="modal"
-                            aria-label="Close">
+                            aria-label="{{ __('Close') }}">
                         </button>
 
                     </div>
@@ -1033,14 +1033,14 @@
                         <div class="mb-4">
 
                             <label class="form-label">
-                                Role Name
+                                {{ __('Role Name') }}
                             </label>
 
                             <input
                                 type="text"
                                 name="name"
                                 class="form-control"
-                                placeholder="Example: Reservation Manager"
+                                placeholder="{{ __('Example: Reservation Manager') }}"
                                 value="{{ old('name') }}"
                                 required>
 
@@ -1063,11 +1063,11 @@
                         <div>
 
                             <label class="form-label">
-                                Permissions
+                                {{ __('Permissions') }}
                             </label>
 
                             <p class="text-muted small mb-4">
-                                Select the permissions that this role should have.
+                                {{ __('Select the permissions that this role should have.') }}
                             </p>
 
 
@@ -1107,7 +1107,7 @@
 
                                                     {{ $resourcePermissions->count() }}
 
-                                                    {{ $resourcePermissions->count() === 1 ? 'permission' : 'permissions' }}
+                                                    {{ __($resourcePermissions->count() === 1 ? 'permission' : 'permissions') }}
 
                                                 </small>
 
@@ -1173,7 +1173,7 @@
 
                                     <i class="bx bx-info-circle me-1"></i>
 
-                                    No permissions are available.
+                                    {{ __('No permissions are available.') }}
 
                                 </div>
 
@@ -1203,7 +1203,7 @@
                             class="btn btn-outline-secondary"
                             data-bs-dismiss="modal">
 
-                            Close
+                            {{ __('Close') }}
 
                         </button>
 
@@ -1214,7 +1214,7 @@
 
                             <i class="bx bx-plus me-1"></i>
 
-                            Create Role
+                            {{ __('Create Role') }}
 
                         </button>
 

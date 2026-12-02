@@ -1,6 +1,6 @@
 @extends('layouts/blankLayout')
 
-@section('title', 'Reset Password Basic - Pages')
+@section('title', __('Reset Password'))
 
 @section('page-style')
   @vite(['resources/assets/vendor/scss/pages/page-auth.scss'])
@@ -21,24 +21,24 @@
               </a>
             </div>
             <!-- /Logo -->
-            <h4 class="mb-1">Reset Password 🔒</h4>
-            <p class="mb-6">Enter your new password below</p>
+            <h4 class="mb-1">{{ __('Reset Password 🔒') }}</h4>
+            <p class="mb-6">{{ __('Enter your new password below') }}</p>
 
             <form id="formAuthentication" class="mb-6" action="{{ route('password.update') }}" method="POST">
               @csrf
               <input type="hidden" name="token" value="{{ $token }}">
 
               <div class="mb-6">
-                <label for="email" class="form-label">Email</label>
+                <label for="email" class="form-label">{{ __('Email') }}</label>
                 <input type="email" class="form-control @error('email') is-invalid @enderror" id="email"
-                  name="email" placeholder="Enter your email" value="{{ old('email', $email) }}" autofocus required />
+                  name="email" placeholder="{{ __('Enter your email') }}" value="{{ old('email', $email) }}" autofocus required />
                 @error('email')
                   <div class="invalid-feedback d-block">{{ $message }}</div>
                 @enderror
               </div>
 
               <div class="mb-6 form-password-toggle">
-                <label class="form-label" for="password">New Password</label>
+                <label class="form-label" for="password">{{ __('New Password') }}</label>
                 <div class="input-group input-group-merge">
                   <input type="password" id="password" class="form-control @error('password') is-invalid @enderror"
                     name="password" placeholder="············" required />
@@ -50,7 +50,7 @@
               </div>
 
               <div class="mb-6 form-password-toggle">
-                <label class="form-label" for="password_confirmation">Confirm Password</label>
+                <label class="form-label" for="password_confirmation">{{ __('Confirm Password') }}</label>
                 <div class="input-group input-group-merge">
                   <input type="password" id="password_confirmation" class="form-control" name="password_confirmation"
                     placeholder="············" required />
@@ -58,12 +58,12 @@
                 </div>
               </div>
 
-              <button class="btn btn-primary d-grid w-100">Reset Password</button>
+              <button class="btn btn-primary d-grid w-100">{{ __('Reset Password') }}</button>
             </form>
             <div class="text-center">
               <a href="{{ route('login') }}" class="d-flex justify-content-center">
                 <i class="icon-base bx bx-chevron-left me-1"></i>
-                Back to login
+                {{ __('Back to login') }}
               </a>
             </div>
           </div>

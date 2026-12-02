@@ -1,6 +1,6 @@
 @extends('layouts/blankLayout')
 
-@section('title', 'Register Basic - Pages')
+@section('title', __('Create Account'))
 
 @section('page-style')
   @vite(['resources/assets/vendor/scss/pages/page-auth.scss'])
@@ -21,21 +21,21 @@
               </a>
             </div>
             <!-- /Logo -->
-            <h4 class="mb-1">Adventure starts here 🚀</h4>
-            <p class="mb-6">Make your app management easy and fun!</p>
+            <h4 class="mb-1">{{ __('Adventure starts here 🚀') }}</h4>
+            <p class="mb-6">{{ __('Make your app management easy and fun!') }}</p>
 
             <form id="formAuthentication" class="mb-6" action="{{ url('/') }}" method="GET">
               <div class="mb-6">
-                <label for="username" class="form-label">Username</label>
+                <label for="username" class="form-label">{{ __('Username') }}</label>
                 <input type="text" class="form-control" id="username" name="username"
-                  placeholder="Enter your username" autofocus />
+                  placeholder="{{ __('Enter your username') }}" autofocus />
               </div>
               <div class="mb-6">
-                <label for="email" class="form-label">Email</label>
-                <input type="text" class="form-control" id="email" name="email" placeholder="Enter your email" />
+                <label for="email" class="form-label">{{ __('Email') }}</label>
+                <input type="text" class="form-control" id="email" name="email" placeholder="{{ __('Enter your email') }}" />
               </div>
               <div class="form-password-toggle">
-                <label class="form-label" for="password">Password</label>
+                <label class="form-label" for="password">{{ __('Password') }}</label>
                 <div class="input-group input-group-merge">
                   <input type="password" id="password" class="form-control" name="password"
                     placeholder="&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;"
@@ -47,18 +47,18 @@
                 <div class="form-check mb-0">
                   <input class="form-check-input" type="checkbox" id="terms-conditions" name="terms" />
                   <label class="form-check-label" for="terms-conditions">
-                    I agree to
-                    <a href="javascript:void(0);">privacy policy & terms</a>
+                    {{ __('I agree to') }}
+                    <a href="javascript:void(0);">{{ __('privacy policy & terms') }}</a>
                   </label>
                 </div>
               </div>
-              <button class="btn btn-primary d-grid w-100">Sign up</button>
+              <button class="btn btn-primary d-grid w-100">{{ __('Sign up') }}</button>
             </form>
 
             <p class="text-center">
-              <span>Already have an account?</span>
+              <span>{{ __('Already have an account?') }}</span>
               <a href="{{ route('login') }}">
-                <span>Sign in instead</span>
+                <span>{{ __('Sign in instead') }}</span>
               </a>
             </p>
           </div>

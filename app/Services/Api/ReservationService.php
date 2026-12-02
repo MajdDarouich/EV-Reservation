@@ -9,6 +9,7 @@ use App\Models\Connector;
 use App\Models\Reservation;
 use App\Models\Station;
 use App\Models\User;
+use App\Services\NotificationService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -16,13 +17,7 @@ use Illuminate\Validation\ValidationException;
 
 class ReservationService
 {
-    /**
-     * Create a new class instance.
-     */
-    public function __construct()
-    {
-        //
-    }
+    public function __construct(protected NotificationService $notifications) {}
 
     public function index()
     {
@@ -123,20 +118,46 @@ class ReservationService
             ]);
         }
 
-        $reservation = Reservation::create([
-            'user_id' => $user->id,
-            'vehicle_id' => $vehicle->id,
-            'connector_id' => $connector->id,
-            'date' => $start->toDateString(),
-            'start_time' => $start->format('H:i:s'),
-            'arrival_deadline' => $arrivalDeadline->format('H:i:s'),
-            'current_SOC_at_booking' => $data['current_soc'],
-            'target_SOC' => $data['target_soc'],
-            'energy_required_kWh' => $chargingDetails['required_energy_kWh'],
-            'estimated_duration_minutes' => $chargingDetails['charging_time_minutes'],
-            'estimated_end_time' => $end->format('H:i:s'),
-            'cancellation_deadline' => $cancellationDeadline->format('Y-m-d H:i:s'),
-        ]);
+        $reservation = DB::transaction(function () use (
+            $user,
+            $vehicle,
+            $connector,
+            $data,
+            $start,
+            $arrivalDeadline,
+            $chargingDetails,
+            $end,
+            $cancellationDeadline,
+            $station,
+        ): Reservation {
+            $reservation = Reservation::create([
+                'user_id' => $user->id,
+                'vehicle_id' => $vehicle->id,
+                'connector_id' => $connector->id,
+                'date' => $start->toDateString(),
+                'start_time' => $start->format('H:i:s'),
+                'arrival_deadline' => $arrivalDeadline->format('H:i:s'),
+                'current_SOC_at_booking' => $data['current_soc'],
+                'target_SOC' => $data['target_soc'],
+                'energy_required_kWh' => $chargingDetails['required_energy_kWh'],
+                'estimated_duration_minutes' => $chargingDetails['charging_time_minutes'],
+                'estimated_end_time' => $end->format('H:i:s'),
+                'cancellation_deadline' => $cancellationDeadline->format('Y-m-d H:i:s'),
+            ]);
+
+            $this->notifications->notifyMobileUser(
+                $user,
+                'ReservationConfirmed',
+                'Reservation confirmed',
+                "Your reservation at {$station->name} is confirmed for {$start->format('M j, Y H:i')}.",
+                [
+                    'reservation_id' => $reservation->id,
+                    'station_name' => $station->name,
+                ],
+            );
+
+            return $reservation;
+        });
 
         return [
             'reservation' => $reservation,

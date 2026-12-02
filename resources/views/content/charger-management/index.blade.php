@@ -1,6 +1,6 @@
 @extends('layouts/contentNavbarLayout')
 
-@section('title', 'Station Chargers')
+@section('title', __('Station Chargers'))
 
 @section('content')
 <div class="row">
@@ -10,22 +10,22 @@
     @if (session('success'))
       <div class="alert alert-success alert-dismissible" role="alert">
         {{ session('success') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{{ __('Close') }}"></button>
       </div>
     @endif
 
     {{-- Station selector --}}
     <div class="card mb-6">
       <div class="card-header">
-        <h5 class="mb-0">Station Chargers</h5>
-        <small class="text-body">Choose a station to manage its chargers</small>
+        <h5 class="mb-0">{{ __('Station Chargers') }}</h5>
+        <small class="text-body">{{ __('Choose a station to manage its chargers') }}</small>
       </div>
       <div class="card-body">
         <form method="GET" action="{{ route('chargers.index') }}" class="row g-4 align-items-end">
           <div class="col-md-5">
-            <label for="stationSelect" class="form-label">Station</label>
+            <label for="stationSelect" class="form-label">{{ __('Station') }}</label>
             <select id="stationSelect" name="station_id" class="form-select" onchange="this.form.submit()">
-              <option value="">Select a station</option>
+              <option value="">{{ __('Select a station') }}</option>
               @foreach ($stations as $station)
                 <option value="{{ $station->id }}" {{ optional($selectedStation)->id === $station->id ? 'selected' : '' }}>
                   {{ $station->name }}
@@ -34,7 +34,7 @@
             </select>
           </div>
           <div class="col-md-auto">
-            <button type="submit" class="btn btn-primary">View chargers</button>
+            <button type="submit" class="btn btn-primary">{{ __('View chargers') }}</button>
           </div>
           @if ($selectedStation)
             @php
@@ -46,7 +46,7 @@
               $stationColor = $stationColors[strtolower($stationStatus)] ?? 'secondary';
             @endphp
             <div class="col-md-auto">
-              <span class="badge bg-label-{{ $stationColor }} me-2">{{ ucfirst(strtolower($stationStatus)) }}</span>
+              <span class="badge bg-label-{{ $stationColor }} me-2">{{ __($stationStatus) }}</span>
               <small class="text-body">{{ $selectedStation->location }}</small>
             </div>
           @endif
@@ -59,12 +59,12 @@
       <div class="card mb-6">
         <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-4">
           <div>
-            <h5 class="mb-0">{{ $selectedStation->name }} &mdash; Chargers</h5>
-            <small class="text-body">{{ $selectedStation->chargers->count() }} charger(s) at this station</small>
+            <h5 class="mb-0">{{ $selectedStation->name }} &mdash; {{ __('Chargers') }}</h5>
+            <small class="text-body">{{ __(':count chargers at this station', ['count' => $selectedStation->chargers->count()]) }}</small>
           </div>
           @can('chargers.create')
             <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#attachChargerModal">
-              <i class="icon-base bx bx-plus me-1"></i> Add Chargers
+              <i class="icon-base bx bx-plus me-1"></i> {{ __('Add Chargers') }}
             </button>
           @endcan
         </div>
@@ -73,13 +73,13 @@
           <table class="table">
             <thead>
               <tr>
-                <th>Serial Number</th>
-                <th>Manufacturer</th>
-                <th>Model</th>
-                <th>Firmware</th>
-                <th>Power (kW)</th>
-                <th>Status</th>
-                <th>Actions</th>
+                <th>{{ __('Serial Number') }}</th>
+                <th>{{ __('Manufacturer') }}</th>
+                <th>{{ __('Model') }}</th>
+                <th>{{ __('Firmware') }}</th>
+                <th>{{ __('Power (kW)') }}</th>
+                <th>{{ __('Status') }}</th>
+                <th>{{ __('Actions') }}</th>
               </tr>
             </thead>
             <tbody class="table-border-bottom-0">
@@ -97,7 +97,7 @@
                   <td>{{ $charger->model }}</td>
                   <td>{{ $charger->firmware_version }}</td>
                   <td>{{ $charger->power_kw }}</td>
-                  <td><span class="badge bg-label-{{ $chargerColor }}">{{ $chargerStatus }}</span></td>
+                  <td><span class="badge bg-label-{{ $chargerColor }}">{{ __($chargerStatus) }}</span></td>
                   <td>
                     <div class="dropdown">
                       <button type="button" class="btn p-0 dropdown-toggle hide-arrow" data-bs-toggle="dropdown">
@@ -106,20 +106,20 @@
                       <div class="dropdown-menu">
                         @can('chargers.update')
                           <a class="dropdown-item" href="javascript:void(0);" data-bs-toggle="modal" data-bs-target="#editChargerModal{{ $charger->id }}">
-                            <i class="icon-base bx bx-edit-alt me-1"></i> Edit
+                            <i class="icon-base bx bx-edit-alt me-1"></i> {{ __('Edit') }}
                           </a>
                           <a class="dropdown-item" href="javascript:void(0);" data-bs-toggle="modal" data-bs-target="#addConnectorModal{{ $charger->id }}">
-                            <i class="icon-base bx bx-plug me-1"></i> Add connector
+                            <i class="icon-base bx bx-plug me-1"></i> {{ __('Add connector') }}
                           </a>
                           <a class="dropdown-item" href="javascript:void(0);" onclick="document.getElementById('detachChargerForm{{ $charger->id }}').submit();">
-                            <i class="icon-base bx bx-unlink me-1"></i> Remove from station
+                            <i class="icon-base bx bx-unlink me-1"></i> {{ __('Remove from station') }}
                           </a>
                         @endcan
                       </div>
                     </div>
 
                     {{-- Hidden detach form (keeps the charger in the database, unassigned) --}}
-                    <form id="detachChargerForm{{ $charger->id }}" action="{{ route('chargers.detach', $charger->id) }}" method="POST" class="d-none" onsubmit="return confirm('Remove {{ $charger->serial_number }} from this station? It will stay in the database as unassigned.');">
+                    <form id="detachChargerForm{{ $charger->id }}" action="{{ route('chargers.detach', $charger->id) }}" method="POST" class="d-none"                     onsubmit="return confirm('{{ __('Remove charger :serial from this station? It will stay unassigned.', ['serial' => $charger->serial_number]) }}');">
                       @csrf
                       @method('PATCH')
                       <input type="hidden" name="station_id" value="{{ $selectedStation->id }}">
@@ -129,7 +129,7 @@
                 </tr>
               @empty
                 <tr>
-                  <td colspan="7" class="text-center py-6">No chargers at this station yet.</td>
+                  <td colspan="7" class="text-center py-6">{{ __('No chargers at this station yet.') }}</td>
                 </tr>
               @endforelse
             </tbody>
@@ -153,44 +153,44 @@
                 @csrf
                 @method('PUT')
                 <div class="modal-header">
-                  <h5 class="modal-title">Edit Charger</h5>
-                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                  <h5 class="modal-title">{{ __('Edit Charger') }}</h5>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ __('Close') }}"></button>
                 </div>
                 <div class="modal-body">
                   <div class="mb-6">
-                    <label class="form-label">Status</label>
+                    <label class="form-label">{{ __('Status') }}</label>
                     <div>
-                      <span class="badge bg-label-{{ $chargerColor }}">{{ $chargerStatus }}</span>
+                      <span class="badge bg-label-{{ $chargerColor }}">{{ __($chargerStatus) }}</span>
                     </div>
                   </div>
                   <div class="mb-6">
-                    <label for="overstayFee{{ $charger->id }}" class="form-label">Default Overstay Fee</label>
+                    <label for="overstayFee{{ $charger->id }}" class="form-label">{{ __('Default Overstay Fee') }}</label>
                     <input type="number" step="0.01" min="0" id="overstayFee{{ $charger->id }}" name="default_overstay_fee_amount" class="form-control" value="{{ $charger->default_overstay_fee_amount }}" required />
                   </div>
                   <div class="mb-0">
-                    <label for="overstayInterval{{ $charger->id }}" class="form-label">Default Overstay Interval (minutes)</label>
+                    <label for="overstayInterval{{ $charger->id }}" class="form-label">{{ __('Default Overstay Interval (minutes)') }}</label>
                     <input type="number" min="0" max="65535" id="overstayInterval{{ $charger->id }}" name="default_overstay_interval_minutes" class="form-control" value="{{ $charger->default_overstay_interval_minutes }}" required />
                   </div>
                 </div>
                 <div class="modal-footer">
-                  <button type="button" class="btn btn-label-secondary" data-bs-dismiss="modal">Close</button>
+                  <button type="button" class="btn btn-label-secondary" data-bs-dismiss="modal">{{ __('Close') }}</button>
                   @if (strtolower($chargerStatus) === 'out of service')
                     <button type="submit" form="availableForm{{ $charger->id }}" class="btn btn-label-success">
-                      Mark as available
+                      {{ __('Mark as available') }}
                     </button>
                   @else
                     <button type="submit" form="outOfServiceForm{{ $charger->id }}" class="btn btn-label-danger">
-                      Mark out of service
+                      {{ __('Mark out of service') }}
                     </button>
                   @endif
-                  <button type="submit" class="btn btn-primary">Save changes</button>
+                  <button type="submit" class="btn btn-primary">{{ __('Save changes') }}</button>
                 </div>
               </form>
-              <form id="outOfServiceForm{{ $charger->id }}" method="POST" action="{{ route('chargers.out-of-service', $charger->id) }}" class="d-none" onsubmit="return confirm('Mark {{ $charger->serial_number }} as out of service?');">
+              <form id="outOfServiceForm{{ $charger->id }}" method="POST" action="{{ route('chargers.out-of-service', $charger->id) }}" class="d-none" onsubmit="return confirm('{{ __('Mark charger :serial as out of service?', ['serial' => $charger->serial_number]) }}');">
                 @csrf
                 @method('PATCH')
               </form>
-              <form id="availableForm{{ $charger->id }}" method="POST" action="{{ route('chargers.available', $charger->id) }}" class="d-none" onsubmit="return confirm('Mark {{ $charger->serial_number }} as available?');">
+              <form id="availableForm{{ $charger->id }}" method="POST" action="{{ route('chargers.available', $charger->id) }}" class="d-none" onsubmit="return confirm('{{ __('Mark charger :serial as available?', ['serial' => $charger->serial_number]) }}');">
                 @csrf
                 @method('PATCH')
               </form>
@@ -204,13 +204,13 @@
               <form method="POST" action="{{ route('chargers.connectors.store', $charger->id) }}">
                 @csrf
                 <div class="modal-header">
-                  <h5 class="modal-title">Add Connector to {{ $charger->serial_number }}</h5>
-                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                  <h5 class="modal-title">{{ __('Add Connector to :serial', ['serial' => $charger->serial_number]) }}</h5>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ __('Close') }}"></button>
                 </div>
                 <div class="modal-body">
                   @if ($charger->connectors->isNotEmpty())
                     <div class="mb-5">
-                      <label class="form-label">Existing connectors</label>
+                      <label class="form-label">{{ __('Existing connectors') }}</label>
                       <ul class="list-group">
                         @foreach ($charger->connectors as $connector)
                           @php
@@ -223,11 +223,11 @@
                             <span>
                               #{{ $connector->number }} &middot;
                               {{ $connector->code }} ({{ $connector->current_type }})
-                              <span class="badge bg-label-{{ $connectorColor }}">{{ $connectorStatus }}</span>
+                              <span class="badge bg-label-{{ $connectorColor }}">{{ __($connectorStatus) }}</span>
                             </span>
                             <span class="d-flex align-items-center gap-2">
                               {{ $connector->max_power_kw }} kW
-                              <button type="button" class="btn btn-sm btn-icon btn-text-secondary" data-bs-toggle="modal" data-bs-target="#editConnectorModal{{ $connector->id }}" aria-label="Edit connector">
+                              <button type="button" class="btn btn-sm btn-icon btn-text-secondary" data-bs-toggle="modal" data-bs-target="#editConnectorModal{{ $connector->id }}" aria-label="{{ __('Edit connector') }}">
                                 <i class="icon-base bx bx-edit-alt"></i>
                               </button>
                             </span>
@@ -237,9 +237,9 @@
                     </div>
                   @endif
                   <div class="mb-5">
-                    <label for="connector{{ $charger->id }}" class="form-label">Connector inventory</label>
+                    <label for="connector{{ $charger->id }}" class="form-label">{{ __('Connector inventory') }}</label>
                     <select id="connector{{ $charger->id }}" name="connector_id" class="form-select" required>
-                      <option value="">Select a connector</option>
+                      <option value="">{{ __('Select a connector') }}</option>
                       @foreach ($availableConnectors->where('current_type', $charger->current_type) as $availableConnector)
                         <option value="{{ $availableConnector->id }}" @selected(old('connector_id') == $availableConnector->id)>
                           {{ $availableConnector->code }} ({{ $availableConnector->current_type }}, {{ $availableConnector->max_power_kw }} kW)
@@ -248,7 +248,7 @@
                     </select>
                   </div>
                   <div class="mb-5">
-                    <label for="connectorNumber{{ $charger->id }}" class="form-label">Connector number (1-3)</label>
+                    <label for="connectorNumber{{ $charger->id }}" class="form-label">{{ __('Connector number (1-3)') }}</label>
                     <input type="number" min="1" max="3" id="connectorNumber{{ $charger->id }}" name="number" class="form-control" value="{{ old('number') }}" required />
                   </div>
                   @if ($errors->any())
@@ -262,8 +262,8 @@
                   @endif
                 </div>
                 <div class="modal-footer">
-                  <button type="button" class="btn btn-label-secondary" data-bs-dismiss="modal">Close</button>
-                  <button type="submit" class="btn btn-primary">Add connector</button>
+                  <button type="button" class="btn btn-label-secondary" data-bs-dismiss="modal">{{ __('Close') }}</button>
+                  <button type="submit" class="btn btn-primary">{{ __('Add connector') }}</button>
                 </div>
               </form>
             </div>
@@ -286,31 +286,31 @@
                   @csrf
                   @method('PUT')
                   <div class="modal-header">
-                    <h5 class="modal-title">Edit Connector</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <h5 class="modal-title">{{ __('Edit Connector') }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ __('Close') }}"></button>
                   </div>
                   <div class="modal-body">
                     <div class="mb-5">
-                      <label for="connectorCodeEdit{{ $connector->id }}" class="form-label">Connector code</label>
+                      <label for="connectorCodeEdit{{ $connector->id }}" class="form-label">{{ __('Connector code') }}</label>
                       <select id="connectorCodeEdit{{ $connector->id }}" name="code" class="form-select" required>
-                        <option value="">Select connector code</option>
+                        <option value="">{{ __('Select connector code') }}</option>
                         @foreach ($connectorInventory->where('current_type', $charger->current_type)->pluck('code')->unique() as $connectorCode)
                           <option value="{{ $connectorCode }}" @selected($connector->code === $connectorCode)>{{ $connectorCode }}</option>
                         @endforeach
                       </select>
                     </div>
                     <div class="mb-5">
-                      <label class="form-label">Current type</label>
+                      <label class="form-label">{{ __('Current type') }}</label>
                       <input type="text" class="form-control" value="DC" readonly />
                     </div>
                     <div class="mb-5">
-                      <label for="connectorNumberEdit{{ $connector->id }}" class="form-label">Connector number (1-3)</label>
+                      <label for="connectorNumberEdit{{ $connector->id }}" class="form-label">{{ __('Connector number (1-3)') }}</label>
                       <input type="number" min="1" max="3" id="connectorNumberEdit{{ $connector->id }}" name="number" class="form-control" value="{{ $connector->number }}" required />
                     </div>
                     <div class="mb-0">
-                      <label for="connectorPowerEdit{{ $connector->id }}" class="form-label">Maximum power (kW)</label>
+                      <label for="connectorPowerEdit{{ $connector->id }}" class="form-label">{{ __('Maximum power (kW)') }}</label>
                       <select id="connectorPowerEdit{{ $connector->id }}" name="max_power_kw" class="form-select" required>
-                        <option value="">Select maximum power</option>
+                        <option value="">{{ __('Select maximum power') }}</option>
                         @foreach ($connectorInventory->where('current_type', $charger->current_type)->pluck('max_power_kw')->unique()->sort() as $connectorPower)
                           <option value="{{ $connectorPower }}" @selected((float) $connector->max_power_kw === (float) $connectorPower)>{{ $connectorPower }} kW</option>
                         @endforeach
@@ -318,16 +318,16 @@
                     </div>
                   </div>
                   <div class="modal-footer">
-                    <button type="button" class="btn btn-label-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-label-secondary" data-bs-dismiss="modal">{{ __('Close') }}</button>
                     @if (strtolower($connectorStatus) === 'out of service')
-                      <button type="submit" form="connectorAvailableForm{{ $connector->id }}" class="btn btn-label-success">Mark available</button>
+                      <button type="submit" form="connectorAvailableForm{{ $connector->id }}" class="btn btn-label-success">{{ __('Mark as available') }}</button>
                     @else
-                      <button type="submit" form="connectorOutOfServiceForm{{ $connector->id }}" class="btn btn-label-danger">Mark out of service</button>
+                      <button type="submit" form="connectorOutOfServiceForm{{ $connector->id }}" class="btn btn-label-danger">{{ __('Mark out of service') }}</button>
                     @endif
-                    <button type="submit" class="btn btn-primary">Save changes</button>
+                    <button type="submit" class="btn btn-primary">{{ __('Save changes') }}</button>
                   </div>
                 </form>
-                <form id="connectorOutOfServiceForm{{ $connector->id }}" method="POST" action="{{ route('connectors.out-of-service', $connector->id) }}" class="d-none" onsubmit="return confirm('Mark this connector as out of service?');">
+                <form id="connectorOutOfServiceForm{{ $connector->id }}" method="POST" action="{{ route('connectors.out-of-service', $connector->id) }}" class="d-none" onsubmit="return confirm('{{ __('Mark this connector as out of service?') }}');">
                   @csrf
                   @method('PATCH')
                 </form>
@@ -349,8 +349,8 @@
               @csrf
               <input type="hidden" name="station_id" value="{{ $selectedStation->id }}" />
               <div class="modal-header">
-                <h5 class="modal-title">Add Chargers to {{ $selectedStation->name }}</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <h5 class="modal-title">{{ __('Add Chargers to :station', ['station' => $selectedStation->name]) }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ __('Close') }}"></button>
               </div>
               <div class="modal-body">
                 @forelse ($availableChargers as $available)
@@ -362,16 +362,16 @@
                     </label>
                   </div>
                 @empty
-                  <p class="mb-0 text-body">No unassigned chargers are available in the database.</p>
+                  <p class="mb-0 text-body">{{ __('No unassigned chargers are available in the database.') }}</p>
                 @endforelse
                 @error('charger_ids')
                   <div class="invalid-feedback d-block">{{ $message }}</div>
                 @enderror
               </div>
               <div class="modal-footer">
-                <button type="button" class="btn btn-label-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-label-secondary" data-bs-dismiss="modal">{{ __('Close') }}</button>
                 @if ($availableChargers->isNotEmpty())
-                  <button type="submit" class="btn btn-primary">Add selected</button>
+                  <button type="submit" class="btn btn-primary">{{ __('Add selected') }}</button>
                 @endif
               </div>
             </form>

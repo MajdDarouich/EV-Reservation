@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Models\WalletPayment;
+use App\Services\NotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -16,6 +18,8 @@ use Stripe\Webhook;
 
 class StripeController extends Controller
 {
+    public function __construct(protected NotificationService $notifications) {}
+
     public function createPaymentIntent(Request $request)
     {
         $data = $request->validate([
@@ -173,6 +177,19 @@ class StripeController extends Controller
                     'paid_at' => now(),
                 ])->save();
 
+                $user = User::query()->findOrFail($payment->user_id);
+                $this->notifications->notifyMobileUser(
+                    $user,
+                    'PaymentSuccessful',
+                    'Payment successful',
+                    'Your wallet recharge has been added to your balance.',
+                    [
+                        'payment_id' => $payment->id,
+                        'amount_cents' => $payment->amount_cents,
+                        'currency' => $payment->currency,
+                    ],
+                );
+
                 return true;
             }
 
@@ -181,6 +198,21 @@ class StripeController extends Controller
                     'stripe_payment_intent_id' => $intent->id,
                     'status' => $event->type === 'payment_intent.canceled' ? 'canceled' : 'failed',
                 ]);
+
+                if ($event->type === 'payment_intent.payment_failed') {
+                    $user = User::query()->findOrFail($payment->user_id);
+                    $this->notifications->notifyMobileUser(
+                        $user,
+                        'PaymentFailed',
+                        'Payment failed',
+                        'Your wallet recharge could not be completed.',
+                        [
+                            'payment_id' => $payment->id,
+                            'amount_cents' => $payment->amount_cents,
+                            'currency' => $payment->currency,
+                        ],
+                    );
+                }
             }
 
             return true;

@@ -8,6 +8,7 @@ use App\Models\ChargingSession;
 use App\Models\ChargingSessionPayment;
 use App\Models\Reservation;
 use App\Models\User;
+use App\Services\NotificationService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -15,6 +16,8 @@ use Illuminate\Validation\ValidationException;
 
 class ReservationLifecycleService
 {
+    public function __construct(protected NotificationService $notifications) {}
+
     public function cancelByUser(int $reservationId): Reservation
     {
         /** @var User $user */
@@ -50,7 +53,16 @@ class ReservationLifecycleService
                 $user->increment('no_show_count');
             }
 
-            return $reservation->refresh();
+            $reservation = $reservation->refresh();
+            $this->notifications->notifyMobileUser(
+                $user,
+                'ReservationCancelled',
+                'Reservation cancelled',
+                'Your reservation has been cancelled.',
+                ['reservation_id' => $reservation->id],
+            );
+
+            return $reservation;
         });
     }
 
@@ -59,6 +71,7 @@ class ReservationLifecycleService
         return DB::transaction(function () use ($reservationId): Reservation {
             $reservation = Reservation::query()
                 ->lockForUpdate()
+                ->with('user')
                 ->findOrFail($reservationId);
 
             if ($reservation->status !== ReservationStatus::CONFIRMED) {
@@ -80,6 +93,14 @@ class ReservationLifecycleService
                 'cancelled_at' => now(),
             ])->save();
 
+            $this->notifications->notifyMobileUser(
+                $reservation->user,
+                'ReservationCancelled',
+                'Reservation cancelled',
+                'Your reservation was cancelled by station staff.',
+                ['reservation_id' => $reservation->id],
+            );
+
             return $reservation->refresh();
         });
     }
@@ -88,7 +109,7 @@ class ReservationLifecycleService
     {
         return DB::transaction(function () use ($reservationId): ChargingSession {
             $reservation = Reservation::query()
-                ->with(['vehicle', 'connector.charger'])
+                ->with(['vehicle', 'user', 'connector.charger'])
                 ->lockForUpdate()
                 ->findOrFail($reservationId);
 
@@ -145,6 +166,14 @@ class ReservationLifecycleService
             $reservation->forceFill(['arrival_confirmed_at' => $now])->save();
             $reservation->user()->update(['no_show_count' => 0]);
 
+            $this->notifications->notifyMobileUser(
+                $reservation->user,
+                'ChargingStarted',
+                'Charging started',
+                'Charging has started for your reservation.',
+                ['reservation_id' => $reservation->id, 'charging_session_id' => $session->id],
+            );
+
             return $session->refresh();
         });
     }
@@ -153,11 +182,10 @@ class ReservationLifecycleService
         int $reservationId,
         ?string $reason = null,
         string $stoppedBy = 'station_staff'
-    ): ChargingSession
-    {
+    ): ChargingSession {
         return DB::transaction(function () use ($reservationId, $reason, $stoppedBy): ChargingSession {
             $reservation = Reservation::query()
-                ->with('connector.charger')
+                ->with(['user', 'connector.charger'])
                 ->lockForUpdate()
                 ->findOrFail($reservationId);
             $session = $reservation->chargingSession()->lockForUpdate()->first();
@@ -181,6 +209,14 @@ class ReservationLifecycleService
             ])->save();
             $reservation->forceFill(['status' => ReservationStatus::COMPLETED])->save();
 
+            $this->notifications->notifyMobileUser(
+                $reservation->user,
+                'ChargingCompleted',
+                'Charging completed',
+                'Your charging session has been completed.',
+                ['reservation_id' => $reservation->id, 'charging_session_id' => $session->id],
+            );
+
             return $session->refresh();
         });
     }
@@ -201,7 +237,7 @@ class ReservationLifecycleService
         string $leftBy = 'station_staff',
         ?int $recordedBy = null
     ): array {
-        if (!in_array($paymentMethod, ['wallet', 'cash'], true)) {
+        if (! in_array($paymentMethod, ['wallet', 'cash'], true)) {
             throw ValidationException::withMessages([
                 'payment_method' => 'Choose either wallet or cash payment.',
             ]);
@@ -209,18 +245,18 @@ class ReservationLifecycleService
 
         return DB::transaction(function () use ($reservationId, $paymentMethod, $leftBy, $recordedBy): array {
             $reservation = Reservation::query()
-                ->with('connector.charger')
+                ->with(['user', 'connector.charger'])
                 ->lockForUpdate()
                 ->findOrFail($reservationId);
             $session = $reservation->chargingSession()->lockForUpdate()->first();
 
-            if (!$session || $session->charging_status !== ChargingStatus::COMPLETED) {
+            if (! $session || $session->charging_status !== ChargingStatus::COMPLETED) {
                 throw ValidationException::withMessages([
                     'reservation' => 'The charging session must be stopped before the car can be marked as left.',
                 ]);
             }
 
-            if (!$session->car_left_at) {
+            if (! $session->car_left_at) {
                 $leftAt = now();
                 $overstayFee = $this->overstayFee($session, $reservation, $leftAt);
                 $session->forceFill([
@@ -271,6 +307,19 @@ class ReservationLifecycleService
                 'recorded_by' => $recordedBy,
                 'paid_at' => now(),
             ]);
+
+            $this->notifications->notifyMobileUser(
+                $reservation->user,
+                'PaymentSuccessful',
+                'Payment successful',
+                'Your charging-session payment was recorded successfully.',
+                [
+                    'reservation_id' => $reservation->id,
+                    'charging_session_id' => $session->id,
+                    'amount_cents' => $amountDueCents,
+                    'payment_method' => $paymentMethod,
+                ],
+            );
 
             return [
                 'session' => $session->refresh(),
@@ -359,7 +408,7 @@ class ReservationLifecycleService
 
     private function overstayFee(ChargingSession $session, Reservation $reservation, Carbon $endedAt): float
     {
-        if (!$session->overstay_started_at || $endedAt->lessThanOrEqualTo($session->overstay_started_at)) {
+        if (! $session->overstay_started_at || $endedAt->lessThanOrEqualTo($session->overstay_started_at)) {
             return 0;
         }
 

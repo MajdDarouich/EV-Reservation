@@ -1,0 +1,23 @@
+:root[data-bs-theme="dark"] {
+  color-scheme: dark;
+  --bs-body-bg: #1b2430;
+  --bs-body-bg-rgb: 27, 36, 48;
+  --bs-body-color: #cbd5e1;
+  --bs-body-color-rgb: 203, 213, 225;
+  --bs-heading-color: #f1f5f9;
+  --bs-secondary-color: #94a3b8;
+  --bs-secondary-color-rgb: 148, 163, 184;
+  --bs-paper-bg: #242f3c;
+  --bs-paper-bg-rgb: 36, 47, 60;
+  --bs-base-color: #cbd5e1;
+  --bs-base-color-rgb: 203, 213, 225;
+  --bs-border-color: #3a4655;
+  --bs-border-color-translucent: rgb(255 255 255 / 12%);
+  --bs-navbar-bg: #242f3c;
+  --bs-menu-header-color: #94a3b8;
+  --bs-menu-color: #cbd5e1;
+  --bs-menu-color-rgb: 203, 213, 225;
+  --bs-menu-hover-color: #ffffff;
+  --bs-menu-hover-bg: #303d4b;
+  --bs-menu-active-toggle-bg: #303d4b;
+}

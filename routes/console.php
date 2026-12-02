@@ -11,5 +11,6 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('users:suspend-inactive')->daily();
-Schedule::command('charging:simulate')->everyMinute();
+Schedule::command('charging:simulate')->everyFiveSeconds();
 Schedule::command('reservations:process-no-shows')->everyMinute();
+Schedule::command('reservations:send-reminders')->everyMinute();

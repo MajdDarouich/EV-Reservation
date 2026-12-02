@@ -15,6 +15,7 @@ class Reservation extends Model
     protected $casts = [
         'status' => ReservationStatus::class,
         'arrival_confirmed_at' => 'datetime',
+        'reminder_sent_at' => 'datetime',
     ];
 
     protected $fillable = [
@@ -25,6 +26,7 @@ class Reservation extends Model
         'start_time',
         'arrival_deadline',
         'arrival_confirmed_at',
+        'reminder_sent_at',
         'current_SOC_at_booking',
         'target_SOC',
         'energy_required_kWh',

@@ -79,6 +79,56 @@ php artisan serve
 
 7. Now navigate to the given address, and you will see your application is running.🥳
 
+## Running the project locally
+
+### One-time setup
+
+Run these commands from the project root in PowerShell. Create `.env` from `.env.example` only if you do not already have a local `.env`, and set the database and Firebase values before migrating.
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+composer install
+npm install
+php artisan migrate
+php artisan config:clear
+```
+
+Run `php artisan key:generate` only if `APP_KEY` is empty in `.env`; do not regenerate an existing key. Run `php artisan migrate` again after pulling changes that add migrations.
+
+### Start the services
+
+Keep each process running in its own terminal window:
+
+**Terminal 1 — Laravel web server**
+
+```powershell
+php artisan serve
+```
+
+**Terminal 2 — queued jobs, including dashboard Firebase pushes**
+
+```powershell
+php artisan queue:work
+```
+
+**Terminal 3 — scheduled charging simulation and reservation reminders**
+
+```powershell
+php artisan schedule:work
+```
+
+**Terminal 4 — frontend assets during development**
+
+```powershell
+npm run dev
+```
+
+For local Stripe webhook testing, use an additional terminal:
+
+```powershell
+stripe listen --events "payment_intent.succeeded,payment_intent.payment_failed,payment_intent.canceled" --forward-to "http://127.0.0.1:8000/api/stripe/webhook"
+```
+
 ## Stripe mobile payments
 
 Set `STRIPE_PUBLIC` and `STRIPE_SECRET` in `.env` to your Stripe test-mode keys. Run the migrations and start the API:
@@ -99,6 +149,74 @@ stripe listen --events payment_intent.succeeded,payment_intent.payment_failed,pa
 ```
 
 Use Stripe's test card `4242 4242 4242 4242`, any future expiry date, and any CVC in the mobile payment UI. The wallet is credited only after the signed `payment_intent.succeeded` event is received.
+
+## Notifications
+
+Configure `FIREBASE_CREDENTIALS` to point to a Firebase Admin SDK service-account file for project `ev-reservation-f40ef`, then copy that project's Firebase Web App settings and Web Push certificate key into the `FIREBASE_WEB_*` variables in `.env`. The service worker loads the same public config from the application, so it does not contain a second project configuration. Keep the service-account JSON file private and out of Git.
+
+Authenticated dashboard users with the `support staff`, `station manager`, or `Super Admin` role can register their browser for Firebase push notifications. The app persists mobile-user notifications for reservation confirmation/cancellation/reminders, charging start/completion, and successful/failed payments. Reservation reminders default to 30 minutes before the reservation and can be changed with `RESERVATION_REMINDER_MINUTES`. When a simulated session reaches its target SOC, a Firebase push is queued for dashboard staff to stop charging manually.
+
+Mobile clients can list notifications with `GET /api/notifications`, list unread notifications only with `GET /api/notifications/unread`, mark one read with `PATCH /api/notifications/{notification_id}/read`, and mark all read with `PATCH /api/notifications/read-all`. These routes require the user's API bearer token. List endpoints return paginated notifications with only `id`, `event`, `title`, `body`, `data`, `read_at`, and `created_at`; `data` contains event-specific details. `TicketUpdated` is not wired because the project currently has no support-ticket model or workflow.
+
+### Use notification routes in Postman
+
+Set `baseUrl` to `http://127.0.0.1:8000`. All notification routes require the user's API bearer token. In Postman, select **Authorization → Bearer Token** and paste the token returned by login.
+
+#### Get a token
+
+Create a request:
+
+- **Method:** `POST`
+- **URL:** `{{baseUrl}}/api/login`
+- **Body:** raw JSON
+
+```json
+{
+  "phone_number": "YOUR_VERIFIED_PHONE_NUMBER",
+  "password": "YOUR_PASSWORD"
+}
+```
+
+Copy the `token` from the successful response. Use that token for each request below.
+
+#### List all notifications
+
+- **Method:** `GET`
+- **URL:** `{{baseUrl}}/api/notifications`
+- **Body:** none
+
+Returns a paginated response. Each notification contains only `id`, `event`, `title`, `body`, `data`, `read_at`, and `created_at`. Use its `id` to mark it read.
+
+#### List unread notifications only
+
+- **Method:** `GET`
+- **URL:** `{{baseUrl}}/api/notifications/unread`
+- **Body:** none
+
+Returns the same compact, paginated shape as the all-notifications route, filtered to unread notifications.
+
+#### Mark one notification as read
+
+- **Method:** `PATCH`
+- **URL:** `{{baseUrl}}/api/notifications/{notificationId}/read`
+- Replace `{notificationId}` with the notification `id` from either list response.
+- **Body:** none
+
+The response contains `status`, `notification_id`, and `read_at`. A notification belonging to another user is not accessible through this route.
+
+#### Mark all notifications as read
+
+- **Method:** `PATCH`
+- **URL:** `{{baseUrl}}/api/notifications/read-all`
+- **Body:** none
+
+The response contains `status` and `updated`, the number of unread notifications marked as read.
+
+#### Generate a real notification
+
+There is no dedicated Postman route for creating a fake notification. To generate a mobile notification, successfully create a reservation with `POST {{baseUrl}}/api/reservations` using the request body required by that API. Then call either list route above with the same user's bearer token.
+
+To see a real dashboard push, configure Firebase, sign into the dashboard in a browser as `support staff`, `station manager`, or `Super Admin`, and allow browser notifications so its FCM token registers. Keep `php artisan queue:work` running. Start a charging session close enough to its target SOC that the next simulation tick reaches it, then run `php artisan charging:simulate` or wait for `php artisan schedule:work`. The `TargetSocReached` push is queued for staff and should appear in that dashboard browser. There is currently no Postman route to send an artificial dashboard push.
 
 ## Charging session settlement
 
