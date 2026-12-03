@@ -55,6 +55,8 @@ Route::middleware('auth:api')->group(function () {
     Route::get('/reservations', [ReservationController::class, 'index']);
     Route::post('/reservations/choose-charger', [ReservationController::class, 'chooseCharger']);
     Route::post('/reservations', [ReservationController::class, 'store']);
+    Route::post('/reservations/{reservationId}/cancel', [ReservationController::class, 'cancel'])
+        ->whereNumber('reservationId');
     Route::post('/stripe/payment-intent', [StripeController::class, 'createPaymentIntent']);
     Route::get('/wallet', [StripeController::class, 'checkWallet'])->name('wallet.check');
     Route::get('/stripe/payments/{paymentId}', [StripeController::class, 'showPayment'])

@@ -5,14 +5,15 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ChooseChargerRequest;
 use App\Http\Requests\StoreReservationRequest;
+use App\Services\Api\ReservationLifecycleService;
 use App\Services\Api\ReservationService;
 
 class ReservationController extends Controller
 {
-    public function __construct(protected ReservationService $service)
-    {
-        //
-    }
+    public function __construct(
+        protected ReservationService $service,
+        protected ReservationLifecycleService $lifecycleService,
+    ) {}
 
     /**
      * Display a listing of the resource.
@@ -37,6 +38,16 @@ class ReservationController extends Controller
         $data = $request->validated();
 
         return response()->json($this->service->chooseCharger($data));
+    }
+
+    public function cancel(int $reservationId)
+    {
+        $reservation = $this->lifecycleService->cancelByUser($reservationId);
+
+        return response()->json([
+            'message' => 'Reservation cancelled successfully.',
+            'reservation' => $reservation,
+        ]);
     }
 
     /**

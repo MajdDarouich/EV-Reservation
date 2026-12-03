@@ -248,6 +248,8 @@ The API resolves names to database records; clients do not send database IDs for
 
 ## Charging session settlement
 
+Authenticated mobile users can cancel their own confirmed reservation with `POST /api/reservations/{reservation_id}/cancel`. A reservation cannot be cancelled after its charging session has started. Cancelling after the cancellation deadline is allowed but increments the user's no-show count.
+
 When station staff records that a car has left, they choose either **Wallet (Stripe top-up)** or **Cash**. Wallet settlement deducts the finalized session cost from the user's wallet; cash records that staff received the amount and does not change the wallet balance. Each successful settlement is stored once with its payment method and staff recorder. If the wallet balance is too low, the departure is still recorded, the session remains unpaid, and staff can retry with the wallet after a top-up or record cash if it was received.
 
 ## Available Tasks 🧑‍💻
